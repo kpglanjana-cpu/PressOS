@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Print shop manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f5fa;--card:#fff;--ink:#16223a;--mut:#6b7488;--line:#e4e8f0;--acc:#437f88;--acc2:#386c74;--tint:#e3f0ef;--tintt:#2d6a70;--side:#14203a;--ok:#1d6b43;--okb:#dcefe4;--bad:#b4322f;--badb:#fbe4e6;--warn:#8a5a00;--warnb:#fbefd0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.shell{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);color:#fff;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:24px 18px;gap:6px}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.brand b{font-size:21px;font-weight:800;letter-spacing:-.02em}
+.logo{width:42px;height:42px;border-radius:12px;background:#4a9099;display:grid;place-items:center;font-style:normal}
+.logo svg{width:22px;height:22px}
+.tag{font-size:11px;font-weight:700;border:1px solid #4b5a75;border-radius:99px;padding:3px 9px;color:#cfd8e6}
+.navs{flex:1;overflow-y:auto}
+.grp{font-size:12px;font-weight:700;letter-spacing:.18em;color:#9aa8bf;margin:22px 10px 8px}
+.ni{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:transparent;border:0;border-radius:14px;color:#e3e9f3;padding:13px 14px;font-weight:600;font-size:16px;cursor:pointer}
+.ni svg{width:20px;height:20px;flex:none}
+.ni:hover{background:#1d2c49}
+.ni.on{background:#2c4a59;color:#fff}
+.foot{border-top:1px solid #243452;padding-top:12px}
+.who{font-size:13px;color:#9aa8bf;padding:0 14px 6px;overflow:hidden;text-overflow:ellipsis}
+main{padding:34px 40px 48px;max-width:1160px;width:100%}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:26px;flex-wrap:wrap}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:.2em;color:var(--acc);text-transform:uppercase}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.1;font-weight:800;letter-spacing:-.025em;margin:8px 0 6px}
+.sub{font-size:15px;color:var(--mut)}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+button{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.pri:hover{background:var(--acc2)}
+button.sm{padding:6px 12px;font-size:13px;border-radius:10px}
+button.del{color:var(--bad)}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 22px}
+.chips button{border-radius:12px;padding:11px 16px}
+.chips button:first-child{background:var(--tint);color:var(--tintt);border-color:var(--tint)}
+input,select{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mut);margin-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 24px;margin-bottom:22px}
+.card>h2{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:20px;font-weight:800;letter-spacing:-.01em;margin:-22px -24px 14px;padding:18px 24px;border-bottom:1px solid var(--line)}
+.card>h2 span{display:flex;align-items:center;gap:10px}
+.card>h2 svg{width:20px;height:20px}
+.grid,.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px;margin-bottom:22px}
+.card .grid{margin:6px 0 0}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+.stat{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;gap:6px}
+.stat span{font-size:15px;color:var(--mut)}
+.stat b{font-size:40px;line-height:1.1;font-weight:800;letter-spacing:-.02em}
+.stat small{font-size:14px;color:#8a93a6}
+.red{color:var(--bad)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.row:first-of-type{border-top:0}
+.sub2,.row .sub{font-size:13px;color:var(--mut)}
+.pill{display:inline-block;font-size:12.5px;font-weight:700;padding:4px 11px;border-radius:99px;background:#eef0f5;color:#4a5468}
+.pill.ok{background:var(--okb);color:var(--ok)}
+.pill.bad{background:var(--badb);color:var(--bad)}
+.pill.warn{background:var(--warnb);color:var(--warn)}
+.opts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.empty{color:var(--mut);padding:18px 0;text-align:center}
+.err{background:var(--badb);color:var(--bad);padding:12px 14px;border-radius:12px;margin-bottom:18px;font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:22px}
+.loginwrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login{width:100%;max-width:400px;margin:0}
+.login h1{font-size:28px;margin:0 0 6px}
+@media (max-width:820px){
+.shell{display:block}
+aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:14px 14px 8px;gap:8px}
+.brand{margin:0}
+.navs{order:3;width:100%;display:flex;gap:6px;overflow-x:auto;flex:none}
+.grp,.who{display:none}
+.navs .ni{width:auto;white-space:nowrap;padding:10px 14px;font-size:15px}
+.foot{margin-left:auto;border:0;padding:0}
+.foot .ni{padding:8px 12px;font-size:14px}
+main{padding:22px 16px 40px}
+}
+textarea{font:inherit;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;resize:vertical}
+textarea:focus{outline:2px solid var(--acc);outline-offset:1px}
+.full{grid-column:1/-1}
+.g-screen,.g-offset{display:none}
+form[data-t="Screen printing"] .g-screen,form[data-t="Offset printing"] .g-offset{display:block}
+.jsel,.dsel{width:auto;padding:5px 8px;border-radius:10px;font-size:13px}
+.sheetwrap{max-width:860px;margin:0 auto;padding:20px}
+.bar{display:flex;gap:10px;margin-bottom:14px}
+.sheet{background:#fff;color:#111;border:1px solid var(--line);border-radius:8px;padding:26px}
+.shead{display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #111;padding-bottom:12px;flex-wrap:wrap}
+.sno{font-size:28px;font-weight:800}
+.smeta{font-size:14px;line-height:1.7;text-align:right}
+.sub2{font-size:12.5px;color:#666}
+.sheet .cols{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:16px}
+.sheet table{width:100%;border-collapse:collapse;font-size:14px}
+.sheet td{padding:5px 0;border-bottom:1px solid #e5e5e5}
+.sheet td:first-child{color:#666;width:42%}
+.crow{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:14px}
+.sw{display:inline-block;width:28px;height:28px;border-radius:4px;border:1px solid #aaa;flex:none}
+.art{width:100%;border:1px solid #bbb;border-radius:4px;display:block}
+.noart{display:grid;place-items:center;min-height:220px;color:#888;font-size:14px}
+.sfoot{display:flex;gap:18px;flex-wrap:wrap;margin-top:20px;padding-top:12px;border-top:1px solid #bbb;font-size:14px}
+@media (max-width:640px){.sheet .cols{grid-template-columns:1fr}}
+@media print{body{background:#fff}.noprint{display:none!important}.sheetwrap{padding:0;max-width:none}.sheet{border:0;padding:0}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,collection,onSnapshot,addDoc,setDoc,updateDoc,deleteDoc,doc,query,where,getDocs,runTransaction,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+  apiKey:"AIzaSyCLZS_e5L2Sjt8wk6NVfFzZjO2IcnrCVdQ",
+  authDomain:"business-suite-fc424.firebaseapp.com",
+  projectId:"business-suite-fc424",
+  storageBucket:"business-suite-fc424.firebasestorage.app",
+  messagingSenderId:"477264804960",
+  appId:"1:477264804960:web:6e495322ba198339269705"
+};
+const fb=initializeApp(firebaseConfig);
+const auth=getAuth(fb);
+const db=initializeFirestore(fb,{localCache:persistentLocalCache()});
+
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STATUS=[['present','Present'],['late','Late'],['half','Half day'],['leave','Leave'],['absent','Absent']];
+const S={user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],editProd:null,stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
+let unsubs=[];
+
+const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d;};
+function listen(){
+  unsubs.forEach(f=>f());unsubs=[];
+  const fail=n=>e=>{S.err='Could not load '+n+'. '+e.message;render();};
+  const rows=x=>x.docs.map(d=>({id:d.id,...d.data()}));
+  const C=n=>collection(db,n);
+  const merged=(name,qs,set)=>{const m=qs.map(()=>[]);qs.forEach((q,i)=>unsubs.push(onSnapshot(q,x=>{m[i]=rows(x);const u=new Map();m.flat().forEach(r=>u.set(r.id,r));set([...u.values()]);render();},fail(name))));};
+  merged('employees',[C('employees')],r=>{S.emp=r.sort((a,b)=>a.name.localeCompare(b.name));});
+  merged('workers',[C('workers')],r=>{S.wrk=r.sort((a,b)=>a.name.localeCompare(b.name));});
+  merged('categories',[C('categories')],r=>{S.cats=r.sort((a,b)=>a.name.localeCompare(b.name));});
+  merged('products',[C('products')],r=>{S.prods=r.sort((a,b)=>a.name.localeCompare(b.name));});
+  merged('stock',[C('stock')],r=>{S.stock=r;});
+  merged('moves',[query(C('moves'),where('created','>=',daysAgo(30).getTime()))],r=>{S.moves=r;});
+  merged('attendance',[query(C('attendance'),where('date','>=',ymd(daysAgo(60))))],r=>{S.att={};r.forEach(x=>{S.att[x.id]=x.status;});});
+  merged('ledger',[query(C('ledger'),where('created','>=',daysAgo(90).getTime())),query(C('ledger'),where('done','==',false))],r=>{S.txn=r.sort((a,b)=>(b.created||0)-(a.created||0));});
+  merged('jobs',[query(C('jobs'),where('created','>=',daysAgo(180).getTime())),query(C('jobs'),where('status','in',['New','In production','Ready']))],r=>{S.jobs=r.sort((a,b)=>(b.created||0)-(a.created||0));});
+  merged('deliveries',[query(C('deliveries'),where('created','>=',daysAgo(90).getTime())),query(C('deliveries'),where('status','in',['Dispatched','In transit']))],r=>{S.del=r.sort((a,b)=>(b.created||0)-(a.created||0));});
+}
+onAuthStateChanged(auth,u=>{
+  S.user=u;
+  if(u){S.err='';listen();}else{unsubs.forEach(f=>f());unsubs=[];}
+  render();
+});
+
+const today=()=>ymd(new Date());
+const isOverdue=t=>t.type==='issue'&&!t.done&&t.due&&t.due<today();
+const wname=id=>(S.wrk.find(w=>w.id===id)||{name:'Unknown'}).name;
+
+function loginView(){
+  return `<div class="login card"><h1>Print shop manager</h1><p class="sub">Sign in with your manager account.</p>
+  ${S.loginErr?`<div class="err">${esc(S.loginErr)}</div>`:''}
+  <form data-form="login"><label>Email</label><input name="email" type="email" required autocomplete="username">
+  <div style="height:10px"></div><label>Password</label><input name="password" type="password" required autocomplete="current-password">
+  <div style="height:14px"></div><button class="pri" style="width:100%">Sign in</button></form></div>`;
+}
+
+function homeView(){
+  const t=today();
+  const here=S.emp.filter(e=>['present','late','half'].includes(S.att[t+'_'+e.id])).length;
+  const absent=S.emp.filter(e=>['absent','leave'].includes(S.att[t+'_'+e.id])).length;
+  const open=S.txn.filter(x=>x.type==='issue'&&!x.done);
+  const late=open.filter(isOverdue);
+  const recent=S.txn.slice(0,8);
+  const oj=S.jobs.filter(j=>j.status!=='Delivered'),lj=oj.filter(j=>j.due&&j.due<t);
+  const tr=S.del.filter(d=>['Dispatched','In transit'].includes(d.status));
+  return `<div class="grid4">
+  <div class="stat"><span>Working today</span><b>${here}</b><small>Present, late, or half day</small></div>
+  <div class="stat"><span>Absent or on leave</span><b>${absent}</b><small>${S.emp.length-here-absent} not marked yet</small></div>
+  <div class="stat"><span>Materials out</span><b>${open.length}</b><small>Lots with outside workers</small></div>
+  <div class="stat"><span>Overdue returns</span><b class="${late.length?'red':''}">${late.length}</b><small>Past the expected date</small></div>
+  <div class="stat"><span>Open jobs</span><b>${oj.length}</b><small>${lj.length} past due date</small></div>
+  <div class="stat"><span>Deliveries in transit</span><b>${tr.length}</b><small>Not yet delivered</small></div></div>
+  <div class="chips"><button data-act="nav" data-v="att">Mark attendance</button><button data-act="nav" data-v="emp">Add employee</button><button data-act="nav" data-v="wrk">Issue materials</button><button data-act="nav" data-v="wrk">Receive products</button><button data-act="newjob">New job</button><button data-act="nav" data-v="del">Add delivery</button></div>
+  <div class="two">
+  <div class="card"><h2><span>${ic('warn')}Overdue returns</span><button class="sm" data-act="nav" data-v="wrk">All workers</button></h2>
+  ${late.length?late.map(x=>`<div class="row"><div><b>${esc(wname(x.workerId))}</b><div class="sub">${esc(x.qty)} ${esc(x.unit||'')} ${esc(x.item)} · due ${esc(x.due)}${x.job?' · Job '+esc(x.job):''}</div></div><span class="pill bad">Overdue</span></div>`).join(''):'<div class="empty">Nothing overdue.</div>'}</div>
+  <div class="card"><h2><span>${ic('clock')}Materials out</span><button class="sm" data-act="nav" data-v="wrk">View ledgers</button></h2>
+  ${open.length?open.slice(0,6).map(x=>`<div class="row"><div><b>${esc(wname(x.workerId))}</b><div class="sub">${esc(x.qty)} ${esc(x.unit||'')} ${esc(x.item)}${x.due?' · back by '+esc(x.due):''}</div></div></div>`).join(''):'<div class="empty">No materials are out with workers.</div>'}</div></div>
+  <div class="card"><h2><span>Recent activity</span></h2>
+  ${recent.length?recent.map(x=>`<div class="row"><div><b>${x.type==='issue'?'Issued':'Received'}: ${esc(x.qty)} ${x.type==='issue'?esc(x.unit||'')+' ':''}${esc(x.item)}</b><div class="sub">${esc(wname(x.workerId))} · ${esc(x.date)}${x.job?' · Job '+esc(x.job):''}</div></div><span class="pill ${x.type==='issue'?'warn':'ok'}">${x.type==='issue'?'Issued':'Received'}</span></div>`).join(''):'<div class="empty">No activity yet. Issue materials to a worker to get started.</div>'}</div>`;
+}
+
+function empView(){
+  return `<div class="card"><h2>Add employee</h2><form class="form" data-form="emp">
+  <div><label>Name</label><input name="name" required></div>
+  <div><label>Phone</label><input name="phone" type="tel"></div>
+  <div><label>Role</label><input name="role" placeholder="Operator, designer"></div>
+  <div><label>Daily pay</label><input name="rate" type="number" min="0" step="any"></div>
+  <div><label>Join date</label><input name="join" type="date" value="${today()}"></div>
+  <div><button class="pri">Add employee</button></div></form></div>
+  <div class="card"><h2>Employees (${S.emp.length})</h2>
+  ${S.emp.length?S.emp.map(e=>`<div class="row"><div><b>${esc(e.name)}</b><div class="sub">${esc(e.role||'No role')} · ${esc(e.phone||'No phone')}${e.rate?' · '+esc(e.rate)+' per day':''}${e.join?' · joined '+esc(e.join):''}</div></div><button class="sm del" data-act="delemp" data-id="${e.id}">Delete</button></div>`).join(''):'<div class="empty">No employees yet. Add the first one above.</div>'}</div>`;
+}
+
+function attView(){
+  const counts={};STATUS.forEach(([k])=>counts[k]=0);
+  S.emp.forEach(e=>{const s=S.att[S.date+'_'+e.id];if(s)counts[s]++;});
+  return `<div class="card"><div class="form"><div><label>Date</label><input type="date" id="attdate" value="${S.date}"></div>
+  <div class="sub">${STATUS.map(([k,l])=>l+' '+counts[k]).join(' · ')}</div></div></div>
+  <div class="card"><h2>Attendance</h2>
+  ${S.emp.length?S.emp.map(e=>{const cur=S.att[S.date+'_'+e.id];return `<div class="row"><div><b>${esc(e.name)}</b><div class="sub">${esc(e.role||'')}</div></div><div class="opts">${STATUS.map(([k,l])=>`<button class="sm ${cur===k?'on':''}" data-act="att" data-id="${e.id}" data-s="${k}">${l}</button>`).join('')}</div></div>`;}).join(''):'<div class="empty">Add employees first, then mark attendance here.</div>'}</div>`;
+}
+
+function wrkView(){
+  if(S.wid){
+    const w=S.wrk.find(x=>x.id===S.wid);
+    if(!w){S.wid=null;return wrkView();}
+    const tx=S.txn.filter(x=>x.workerId===w.id);
+    const iss=tx.filter(x=>x.type==='issue'),rec=tx.filter(x=>x.type==='receive');
+    const out=iss.filter(x=>!x.done).length;
+    const good=rec.reduce((a,x)=>a+(+x.qty||0),0),rej=rec.reduce((a,x)=>a+(+x.rej||0),0);
+    return `<button data-act="back" style="margin-bottom:12px">Back to workers</button>
+    <div class="card"><h2>${esc(w.name)}</h2><div class="sub">${esc(w.phone||'No phone')}${w.note?' · '+esc(w.note):''}</div>
+    <div class="grid"><div class="stat"><span>Material lots out</span><b>${out}</b></div><div class="stat"><span>Finished pieces received</span><b>${good}</b></div><div class="stat"><span>Rejected pieces</span><b>${rej}</b></div></div></div>
+    <div class="two">
+    <div class="card"><h2>Issue materials</h2><form class="form" data-form="issue">
+    <div><label>Material</label><input name="item" required list="dl-stock" placeholder="Die-cut sheets or A3 art card"></div>
+    <div><label>Quantity</label><input name="qty" type="number" min="0" step="any" required></div>
+    <div><label>Unit</label><input name="unit" placeholder="sheets, rolls"></div>
+    <div><label>Job number</label><input name="job"></div>
+    <div><label>Date</label><input name="date" type="date" value="${today()}" required></div>
+    <div><label>Expected back</label><input name="due" type="date"></div>
+    <div><label>Take out of warehouse stage</label><select name="stage"><option value="">Not tracked</option>${STAGES.map(x=>opt(x,'')).join('')}</select></div><div><button class="pri">Record issue</button></div></form></div>
+    <div class="card"><h2>Receive finished products</h2><form class="form" data-form="receive">
+    <div><label>Product</label><input name="item" required list="dl-stock" placeholder="Finished bags or Flyers A5"></div>
+    <div><label>Good quantity</label><input name="qty" type="number" min="0" step="any" required></div>
+    <div><label>Rejected</label><input name="rej" type="number" min="0" step="any" value="0"></div>
+    <div><label>Job number</label><input name="job"></div>
+    <div><label>Date</label><input name="date" type="date" value="${today()}" required></div>
+    <div><label>Add to warehouse stage</label><select name="stage"><option value="">Not tracked</option>${STAGES.map(x=>opt(x,'')).join('')}</select></div><div><button class="pri">Record receipt</button></div></form></div></div>
+    <div class="two">
+    <div class="card"><h2>Materials issued</h2>${iss.length?iss.map(x=>`<div class="row"><div><b>${esc(x.qty)} ${esc(x.unit||'')} ${esc(x.item)}</b><div class="sub">${esc(x.date)}${x.job?' · Job '+esc(x.job):''}${x.due?' · back by '+esc(x.due):''}</div></div><div class="opts">${x.done?'<span class="pill ok">Returned</span>':isOverdue(x)?'<span class="pill bad">Overdue</span>':'<span class="pill warn">Out</span>'}<button class="sm" data-act="done" data-id="${x.id}" data-v="${x.done?'0':'1'}">${x.done?'Reopen':'Mark returned'}</button><button class="sm del" data-act="deltxn" data-id="${x.id}">Delete</button></div></div>`).join(''):'<div class="empty">No materials issued yet.</div>'}</div>
+    <div class="card"><h2>Products received</h2>${rec.length?rec.map(x=>`<div class="row"><div><b>${esc(x.qty)} ${esc(x.item)}</b><div class="sub">${esc(x.date)}${x.job?' · Job '+esc(x.job):''}${+x.rej?' · '+esc(x.rej)+' rejected':''}</div></div><button class="sm del" data-act="deltxn" data-id="${x.id}">Delete</button></div>`).join(''):'<div class="empty">No products received yet.</div>'}</div></div>`;
+  }
+  return `<div class="card"><h2>Add outside worker</h2><form class="form" data-form="wrk">
+  <div><label>Name</label><input name="name" required></div>
+  <div><label>Phone</label><input name="phone" type="tel"></div>
+  <div><label>Note</label><input name="note" placeholder="Speciality, location"></div>
+  <div><button class="pri">Add worker</button></div></form></div>
+  <div class="card"><h2>Outside workers (${S.wrk.length})</h2>
+  ${S.wrk.length?S.wrk.map(w=>{const o=S.txn.filter(x=>x.workerId===w.id&&x.type==='issue'&&!x.done);const l=o.filter(isOverdue).length;return `<div class="row"><div><b>${esc(w.name)}</b><div class="sub">${esc(w.phone||'No phone')}</div></div><div class="opts">${l?`<span class="pill bad">${l} overdue</span>`:''}<span class="pill">${o.length} lots out</span><button class="sm" data-act="openwrk" data-id="${w.id}">Open ledger</button><button class="sm del" data-act="delwrk" data-id="${w.id}">Delete</button></div></div>`;}).join(''):'<div class="empty">No outside workers yet. Add the first one above.</div>'}</div>`;
+}
+
+const ICONS={
+print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',
+dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.6 3.5 2.6 3.5 5.5"/>',
+cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M9 15l2 2 4-4"/>',
+swap:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+warn:'<path d="M12 4 2.5 20h19L12 4zM12 10v4M12 17h.01"/>',
+clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+out:'<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',
+job:'<path d="M7 3h8l4 4v14H7zM14 3v5h5M10 13h6M10 17h6"/>',
+truck:'<path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+dl:'<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+house:'<path d="M4 20V10l8-6 8 6v10zM9 20v-6h6v6"/>',
+box:'<path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/>'};
+const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
+
+function render(){
+  const el=document.getElementById('app');
+  if(!S.user){el.innerHTML='<div class="loginwrap">'+loginView()+'</div>';return;}
+  if(S.sheet){const h=sheetView();if(h){el.innerHTML=h;return;}}
+  const nav=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['jobs','Jobs','job'],['del','Deliveries','truck'],['wrk','Outside workers','swap']]]];
+  const H={
+    home:['Shop control · all-in-one','Overview','Live overview of your people, materials, and returns.',`<button class="pri" data-act="nav" data-v="emp">+ Add employee</button><button data-act="nav" data-v="att">Mark attendance</button>`],
+    emp:['People','Employees','Everyone who works in your shop.'],
+    att:['People','Attendance','Mark who is in, late, or away each day.'],
+    wrk:['Production','Outside workers','Track materials lent out and finished products received.'],
+    stock:['Warehouse','Stock','What you hold in your warehouse, counted by stage.'],
+    prod:['Production','Products','Set up categories, products, sizes, and colors once, then pick them on every job.'],
+    jobs:['Production','Jobs','Every order, with a printable production sheet for the print team.',`<button class="pri" data-act="newjob">+ New job</button>`],
+    del:['Production','Deliveries','Track dispatches and tracking numbers.']}[S.view];
+  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView}[S.view]();
+  el.innerHTML=`<div class="shell"><aside><div class="brand"><i class="logo">${ic('print')}</i><b>Print shop</b><span class="tag">Manager</span></div>
+  <div class="navs">${nav.map(([g,items])=>`<div class="grp">${g}</div>${items.map(([k,l,i])=>`<button class="ni ${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('')}`).join('')}</div>
+  <div class="foot"><div class="who">${esc(S.user.email||'')}</div><button class="ni" data-act="backup">${ic('dl')}<span>Backup data</span></button><button class="ni" data-act="out">${ic('out')}<span>Sign out</span></button></div></aside>
+  <main><div class="head"><div><div class="eyebrow">${H[0]}</div><h1>${H[1]}</h1><div class="sub">${H[2]}</div></div><div class="acts">${H[3]||''}</div></div>
+  ${S.err?`<div class="err">${esc(S.err)}</div>`:''}${body}</main></div><datalist id="dl-stock">${allItems().map(x=>`<option value="${esc(x)}">`).join('')}</datalist>`;
+  const jf=document.querySelector('form[data-form="job"]');if(jf)lists(jf,true);
+}
+
+const opt=(x,v)=>`<option ${x===v?'selected':''}>${esc(x)}</option>`;
+const JS=['New','In production','Ready','Delivered'];
+const DS=['Dispatched','In transit','Delivered','Returned'];
+const JOBF=[['ptype','Printing type','sel',['Screen printing','Offset printing']],['route','Route','sel',['Full outsourced (print, laminate, die cut)','Blank die-cut','Own screen print','Print on stock pasted bags']],['customer','Customer','text',0,1],['cat','Category','cat'],['product','Product','text',0,1,0,'dl-product'],['size','Size','text',0,0,0,'dl-size'],['color','Color','text',0,0,0,'dl-color'],['qty','Quantity','number'],['material','Material or paper','text'],['sides','Sides','sel',['Single sided','Double sided']],['finishing','Finishing','text'],['due','Due date','date'],['assignee','Assigned to','assign'],
+['pos','Print position','text',0,0,'screen'],['psize','Print size','text',0,0,'screen'],['sizes','Sizes breakdown','text',0,0,'screen'],['ink','Ink type','text',0,0,'screen'],['mesh','Mesh count','text',0,0,'screen'],['cure','Cure','text',0,0,'screen'],
+['sheet','Press sheet size','text',0,0,'offset'],['ups','Ups per sheet','text',0,0,'offset'],['sheets','Sheets to run (with waste)','text',0,0,'offset'],['plates','Plates and color order','text',0,0,'offset'],
+['colors','Printing colors, one per line: name | code | optional #hex','area'],['notes','Special instructions','area'],['art','Artwork image (JPG or PNG)','file']];
+const DELF=[['tracking','Tracking number','text',0,1],['carrier','Carrier or courier','text'],['customer','Customer','text',0,1],['job','Job number','text'],['sent','Dispatch date','date'],['status','Status','sel',DS],['notes','Notes','text']];
+
+function fld([n,l,t,o,req,g,ls],v){
+  v=v??'';
+  let i;
+  if(t==='sel')i=`<select name="${n}">${o.map(x=>opt(x,v)).join('')}</select>`;
+  else if(t==='assign')i=`<select name="${n}"><option value="">Not assigned</option><optgroup label="Employees">${S.emp.map(e=>opt(e.name,v)).join('')}</optgroup><optgroup label="Outside workers">${S.wrk.map(e=>opt(e.name,v)).join('')}</optgroup></select>`;
+  else if(t==='cat')i=`<select name="${n}" ${req?'required':''}><option value="">Choose category</option>${S.cats.map(c=>opt(c.name,v)).join('')}</select>`;
+  else if(t==='area')i=`<textarea name="${n}" rows="3">${esc(v)}</textarea>`;
+  else if(t==='file')i=`<input type="file" name="${n}" accept="image/*">`;
+  else i=`<input name="${n}" type="${t}" ${t==='number'?'min="0" step="any"':''} value="${esc(v)}" ${ls?`list="${ls}" autocomplete="off"`:''} ${req?'required':''}>`;
+  return `<div class="${t==='area'||t==='file'?'full':''}${g?' g-'+g:''}"><label>${l}</label>${i}</div>`;
+}
+function jobForm(j){
+  return `<form class="form" data-form="job" data-t="${esc(j.ptype||'Screen printing')}" ${j.id?`data-id="${j.id}"`:''}>${JOBF.map(f=>fld(f,j[f[0]])).join('')}<datalist id="dl-product"></datalist><datalist id="dl-size"></datalist><datalist id="dl-color"></datalist><div class="full"><button class="pri">${j.id?'Save job':'Create job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form>`;
+}
+function jobsView(){
+  if(S.jobView)return jobDetail();
+  const t=today();
+  const ej=S.editJob&&S.jobs.find(j=>j.id===S.editJob);
+  const form=(S.jobForm||ej)?`<div class="card"><h2><span>${ej?'Edit '+esc(ej.no):'New job'}</span></h2>${jobForm(ej||{})}</div>`:'';
+  const list=[...S.jobs].sort((a,b)=>(a.status==='Delivered')-(b.status==='Delivered')||(a.due||'9').localeCompare(b.due||'9'));
+  return form+`<div class="card"><h2><span>Jobs (${list.length})</span></h2>
+  ${list.length?list.map(j=>`<div class="row"><div><b>${esc(j.no)}</b> · ${esc(j.customer)}<div class="sub">${j.cat?esc(j.cat)+' · ':''}${esc(j.product)}${j.size?' · '+esc(j.size):''}${j.color?' · '+esc(j.color):''}${j.qty?' · '+esc(j.qty)+' pcs':''} · ${esc(j.ptype)}${j.assignee?' · '+esc(j.assignee):''}</div></div><div class="opts">${j.due?`<span class="pill ${j.status!=='Delivered'&&j.due<t?'bad':''}">Due ${esc(j.due)}</span>`:''}<select class="jsel" data-id="${j.id}">${JS.map(x=>opt(x,j.status)).join('')}</select><button class="sm" data-act="jobview" data-id="${j.id}">Route and stock</button><button class="sm" data-act="sheet" data-id="${j.id}">Production sheet</button><button class="sm" data-act="editjob" data-id="${j.id}">Edit</button><button class="sm del" data-act="deljob" data-id="${j.id}">Delete</button></div></div>`).join(''):'<div class="empty">No jobs yet. Click New job to create the first one.</div>'}</div>`;
+}
+function delView(){
+  const t=today(),q=S.q.toLowerCase();
+  const slow=d=>['Dispatched','In transit'].includes(d.status)&&d.sent&&(new Date(t)-new Date(d.sent))/864e5>=5;
+  const list=S.del.filter(d=>!q||[d.tracking,d.customer,d.job,d.carrier].some(x=>(x||'').toLowerCase().includes(q)));
+  return `<div class="card"><h2><span>Add delivery</span></h2><form class="form" data-form="del">${DELF.map(f=>fld(f,f[0]==='sent'?t:'')).join('')}<div><button class="pri">Add delivery</button></div></form></div>
+  <div class="card"><h2><span>Deliveries (${list.length})</span></h2><div style="margin-bottom:8px"><input id="q" placeholder="Search tracking number, customer, or job" value="${esc(S.q)}"></div>
+  ${list.length?list.map(d=>`<div class="row"><div><b>${esc(d.tracking)}</b> · ${esc(d.customer)}<div class="sub">${esc(d.carrier||'No carrier')}${d.job?' · Job '+esc(d.job):''}${d.sent?' · sent '+esc(d.sent):''}${d.notes?' · '+esc(d.notes):''}</div></div><div class="opts">${slow(d)?'<span class="pill bad">Taking long</span>':''}<select class="dsel" data-id="${d.id}">${DS.map(x=>opt(x,d.status)).join('')}</select><button class="sm del" data-act="deldel" data-id="${d.id}">Delete</button></div></div>`).join(''):'<div class="empty">No deliveries found.</div>'}</div>`;
+}
+const cmyk=s=>{const m=/C\s*(\d+)\D+M\s*(\d+)\D+Y\s*(\d+)\D+K\s*(\d+)/i.exec(s);if(!m)return '';const [c,mm,y,k]=m.slice(1).map(n=>+n/100);const h=v=>Math.round(255*(1-v)*(1-k)).toString(16).padStart(2,'0');return '#'+h(c)+h(mm)+h(y);};
+function sheetView(){
+  const j=S.jobs.find(x=>x.id===S.sheet);
+  if(!j){S.sheet=null;return '';}
+  const sc=j.ptype==='Screen printing';
+  const rows=(sc?[['Category',j.cat],['Product',j.product],['Size',j.size],['Color',j.color],['Material',j.material],['Quantity',j.qty],['Sizes',j.sizes],['Print position',j.pos],['Print size',j.psize],['Sides',j.sides],['Ink type',j.ink],['Mesh count',j.mesh],['Cure',j.cure],['Finishing',j.finishing]]:[['Category',j.cat],['Product',j.product],['Finished size',j.size],['Color',j.color],['Quantity',j.qty],['Sides',j.sides],['Paper stock',j.material],['Press sheet',j.sheet],['Ups per sheet',j.ups],['Sheets to run',j.sheets],['Plates and color order',j.plates],['Finishing',j.finishing]]).filter(r=>r[1]);
+  const checks=sc?['Screen ready','Test print OK','Printed','Cured','QC passed']:['Plates made','Proof approved','Printed','Coated','Cut and folded','QC passed'];
+  const cols=(j.colors||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|').map(x=>x.trim());const hex=p.find(x=>/^#[0-9a-f]{3,8}$/i.test(x))||cmyk(p[1]||'');return {n:p[0],c:(p[1]&&!/^#/.test(p[1]))?p[1]:'',hex};});
+  return `<div class="sheetwrap"><div class="noprint bar"><button data-act="closesheet">Back to jobs</button><button class="pri" data-act="print">Print sheet</button></div>
+  <div class="sheet"><div class="shead"><div><div class="sub2">Production sheet · ${esc(j.ptype)}</div><div class="sno">${esc(j.no)}</div></div>
+  <div class="smeta"><div>Customer: ${esc(j.customer)}</div><div>Due: ${esc(j.due||'Not set')}</div><div>Assigned to: ${esc(j.assignee||'Not assigned')}</div></div></div>
+  <div class="cols"><div><div class="sub2">Product details</div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
+  <div class="sub2" style="margin-top:14px">Printing colors</div>${cols.length?cols.map(c=>`<div class="crow"><i class="sw" style="background:${c.hex||'repeating-linear-gradient(45deg,#ddd,#ddd 4px,#fff 4px,#fff 8px)'}"></i><span>${esc(c.n)} <span class="sub2">${esc(c.c)}</span></span></div>`).join(''):'<div class="sub2">No colors listed.</div>'}
+  ${j.notes?`<div class="sub2" style="margin-top:14px">Special instructions</div><div>${esc(j.notes)}</div>`:''}</div>
+  <div><div class="sub2">Artwork</div>${j.art?`<img class="art" src="${j.art}" alt="Artwork">`:'<div class="art noart">No artwork uploaded</div>'}</div></div>
+  <div class="sfoot">${checks.map(c=>`<span>&#9744; ${c}</span>`).join('')}<span class="sub2">Checked by __________</span></div></div></div>`;
+}
+function shrink(file){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8));};im.onerror=rej;im.src=URL.createObjectURL(file);});}
+async function nextNo(k){return runTransaction(db,async t=>{const r=doc(db,'meta','counters');const sn=await t.get(r);const n=(sn.exists()?sn.data()[k]||0:0)+1;t.set(r,{[k]:n},{merge:true});return n;});}
+async function backup(){
+  const out={};
+  for(const c of ['employees','workers','categories','products','stock','moves','attendance','ledger','jobs','deliveries']){const x=await getDocs(collection(db,c));out[c]=x.docs.map(d=>({id:d.id,...d.data()}));}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='shop-backup-'+today()+'.json';a.click();
+}
+
+const PRODF=[['name','Product name','text',0,1],['cat','Category','cat',0,1],['sizes','Sizes, comma separated','text'],['colors','Colors, comma separated','text'],['material','Default material','text']];
+function prodView(){
+  const ep=S.editProd&&S.prods.find(p=>p.id===S.editProd);
+  return `<div class="card"><h2><span>Categories (${S.cats.length})</span></h2>
+  <form class="form" data-form="cat"><div><label>New category</label><input name="name" required placeholder="Textile bags"></div><div><button class="pri">Add category</button></div></form>
+  <div class="opts" style="margin-top:14px">${S.cats.length?S.cats.map(c=>`<span class="pill">${esc(c.name)} · ${S.prods.filter(p=>p.cat===c.name).length}<button class="sm del" style="border:0;padding:0 0 0 8px;background:transparent" data-act="delcat" data-id="${c.id}" aria-label="Delete category">x</button></span>`).join(''):'<span class="sub">No categories yet. Add your first one, like Textile bags.</span>'}</div></div>
+  <div class="card"><h2><span>${ep?'Edit '+esc(ep.name):'Add product'}</span></h2><form class="form" data-form="prod" ${ep?`data-id="${ep.id}"`:''}>${PRODF.map(f=>fld(f,ep?ep[f[0]]:'')).join('')}<div><button class="pri">${ep?'Save product':'Add product'}</button>${ep?' <button type="button" data-act="cancel">Cancel</button>':''}</div></form></div>
+  ${S.cats.map(c=>{const ps=S.prods.filter(p=>p.cat===c.name);return `<div class="card"><h2><span>${esc(c.name)}</span></h2>${ps.length?ps.map(p=>`<div class="row"><div><b>${esc(p.name)}</b><div class="sub">Sizes: ${esc(p.sizes||'none')} · Colors: ${esc(p.colors||'none')}${p.material?' · '+esc(p.material):''}</div></div><div class="opts"><button class="sm" data-act="editprod" data-id="${p.id}">Edit</button><button class="sm del" data-act="delprod" data-id="${p.id}">Delete</button></div></div>`).join(''):'<div class="empty">No products in this category yet.</div>'}</div>`;}).join('')}`;
+}
+function lists(f,full){
+  const c=f.elements.cat.value,pn=f.elements.product.value;
+  const sp=x=>(x||'').split(',').map(y=>y.trim()).filter(Boolean);
+  const o=a=>a.map(x=>`<option value="${esc(x)}">`).join('');
+  if(full)f.querySelector('#dl-product').innerHTML=o(S.prods.filter(p=>!c||p.cat===c).map(p=>p.name));
+  const p=S.prods.find(x=>x.name===pn&&(!c||x.cat===c));
+  f.querySelector('#dl-size').innerHTML=o(sp(p&&p.sizes));
+  f.querySelector('#dl-color').innerHTML=o(sp(p&&p.colors));
+  if(p&&p.material&&!f.elements.material.value)f.elements.material.value=p.material;
+}
+
+const STAGES=['Blank textile bags','Die-cut sheets','Blank pasted bags','Finished bags','Office supplies'];
+const STEPK=['Offset printing','Lamination','Die cutting','Other'];
+const PROOF=['None','Sent to customer','Approved','Changes requested'];
+const itemName=(p,s,c)=>[p,s,c].filter(Boolean).join(' · ');
+function allItems(){
+  const sp=x=>(x||'').split(',').map(y=>y.trim()).filter(Boolean);
+  const a=new Set(S.stock.map(x=>x.item));
+  S.prods.forEach(p=>{const ss=sp(p.sizes),cc=sp(p.colors);if(!ss.length&&!cc.length)a.add(p.name);else(ss.length?ss:['']).forEach(z=>(cc.length?cc:['']).forEach(c=>a.add(itemName(p.name,z,c))));});
+  return [...a].sort();
+}
+function moveStock(item,stage,delta,why,ref){
+  item=(item||'').trim();
+  if(!item||!delta)return;
+  const id=(stage+'~'+item).replace(/\//g,'-');
+  const cur=+((S.stock.find(x=>x.id===id)||{}).qty)||0;
+  if(delta<0&&cur+delta<0&&!confirm('Only '+cur+' in stock. Record anyway?'))return;
+  save(setDoc(doc(db,'stock',id),{item,stage,qty:increment(delta)},{merge:true}));
+  save(addDoc(collection(db,'moves'),{item,stage,delta,why:why||'',ref:ref||'',date:today(),created:Date.now()}));
+}
+function updChain(id,fn){
+  const j=S.jobs.find(x=>x.id===id);if(!j)return;
+  const c=(j.chain||[]).map(x=>({...x}));fn(c);
+  save(updateDoc(doc(db,'jobs',id),{chain:c}));
+}
+function stockView(){
+  const by=g=>S.stock.filter(x=>x.stage===g).sort((a,b)=>a.item.localeCompare(b.item));
+  return `<div class="card"><h2><span>Receive or adjust stock</span></h2><form class="form" data-form="smove">
+  <div><label>Stage</label><select name="stage">${STAGES.map(x=>opt(x,'')).join('')}</select></div>
+  <div><label>Item</label><input name="item" required list="dl-stock" placeholder="Textile bag · Medium · Natural"></div>
+  <div><label>Action</label><select name="dir"><option value="in">Add to stock</option><option value="out">Remove from stock</option></select></div>
+  <div><label>Quantity</label><input name="qty" type="number" min="0" step="any" required></div>
+  <div><label>Reason</label><input name="why" placeholder="From supplier, count correction"></div>
+  <div><button class="pri">Save</button></div></form></div>
+  <div class="grid4">${STAGES.map(g=>`<div class="stat"><span>${g}</span><b>${by(g).reduce((a,x)=>a+(+x.qty||0),0)}</b><small>${by(g).length} items</small></div>`).join('')}</div>
+  ${STAGES.map(g=>by(g).length?`<div class="card"><h2><span>${g}</span></h2>${by(g).map(x=>`<div class="row"><b>${esc(x.item)}</b><span class="pill ${+x.qty<=0?'bad':'ok'}">${+x.qty||0} in stock</span></div>`).join('')}</div>`:'').join('')}
+  <div class="card"><h2><span>Recent movements</span></h2>${S.moves.length?[...S.moves].sort((a,b)=>b.created-a.created).slice(0,15).map(m=>`<div class="row"><div><b>${esc(m.item)}</b><div class="sub">${esc(m.stage)} · ${esc(m.date)}${m.why?' · '+esc(m.why):''}${m.ref?' · '+esc(m.ref):''}</div></div><span class="pill ${m.delta<0?'warn':'ok'}">${m.delta>0?'+':''}${m.delta}</span></div>`).join(''):'<div class="empty">No movements yet.</div>'}</div>`;
+}
+function stepRow(j,x,i){
+  const pr=x.proof||{};
+  const warn=x.kind==='Offset printing'&&x.status&&x.status!=='Planned'&&pr.status!=='Approved';
+  return `<div class="row"><div><b>${i+1}. ${esc(x.kind)}</b> · ${esc(x.company)}<div class="sub">Tracking ${esc(x.tracking||'none')} · sent ${esc(x.sent||'not yet')}${x.qty?' · qty '+esc(x.qty):''}${x.cost?' · cost '+esc(x.cost):''}</div>
+  ${x.kind==='Offset printing'?`<div class="opts" style="margin-top:6px"><span class="sub">Color proof</span><select class="psel" data-id="${j.id}" data-i="${i}">${PROOF.map(k=>opt(k,pr.status||'None')).join('')}</select><label class="sm" style="display:inline-block;border:1px solid var(--line);border-radius:10px;padding:4px 10px;cursor:pointer;margin:0;color:var(--ink)">Upload photo<input type="file" class="pfile" data-id="${j.id}" data-i="${i}" accept="image/*" hidden></label>${pr.img?`<img src="${pr.img}" alt="Proof" style="height:60px;border-radius:6px">`:''}${warn?'<span class="pill bad">Printing without an approved proof</span>':''}</div>`:''}</div>
+  <div class="opts"><select class="ssel" data-id="${j.id}" data-i="${i}">${['Planned','Sent','Done'].map(k=>opt(k,x.status||'Planned')).join('')}</select><button class="sm del" data-act="delstep" data-id="${j.id}" data-i="${i}">Remove</button></div></div>`;
+}
+function jobDetail(){
+  const j=S.jobs.find(x=>x.id===S.jobView);
+  if(!j){S.jobView=null;return jobsView();}
+  const ch=j.chain||[],item=itemName(j.product,j.size,j.color);
+  const cost=ch.reduce((a,x)=>a+(+x.cost||0),0);
+  const dc=ch.find(x=>x.kind==='Die cutting');
+  const ord=dc&&dc.qty?+dc.qty:(+j.qty||0);
+  const r=j.recv;
+  return `<button data-act="closejobview" style="margin-bottom:12px">Back to jobs</button>
+  <div class="card"><h2><span>${esc(j.no)} · ${esc(j.customer)}</span></h2><div class="sub">${esc(item)}${j.qty?' · '+esc(j.qty)+' pcs':''}${j.route?' · '+esc(j.route):''}</div>
+  <div class="grid"><div class="stat"><span>Outside steps</span><b>${ch.length}</b></div><div class="stat"><span>Outside cost</span><b>${cost}</b></div></div></div>
+  <div class="card"><h2><span>Outsourced chain</span></h2>${ch.length?ch.map((x,i)=>stepRow(j,x,i)).join(''):'<div class="empty">No outside steps yet. Add the first one below.</div>'}
+  <form class="form" data-form="step" data-id="${j.id}" style="margin-top:14px">
+  <div><label>Step</label><select name="kind">${STEPK.map(k=>opt(k,'')).join('')}</select></div>
+  <div><label>Company</label><input name="company" required></div>
+  <div><label>PickMe tracking</label><input name="tracking"></div>
+  <div><label>Date sent</label><input name="sent" type="date" value="${today()}"></div>
+  <div><label>Quantity</label><input name="qty" type="number" min="0" step="any"></div>
+  <div><label>Cost</label><input name="cost" type="number" min="0" step="any"></div>
+  <div><button class="pri">Add step</button></div></form></div>
+  <div class="card"><h2><span>Receive die-cut batch</span></h2>${r?`<div class="row"><div><b>Received ${esc(r.qty)}</b> on ${esc(r.date)}<div class="sub">${esc(r.rej||0)} rejected · ordered ${ord} · difference ${ord-((+r.qty||0)+(+r.rej||0))}</div></div><span class="pill ok">Counted</span></div>`:''}
+  <form class="form" data-form="recv" data-id="${j.id}"><div><label>Good sheets counted</label><input name="qty" type="number" min="0" step="any" required></div><div><label>Rejected on arrival</label><input name="rej" type="number" min="0" step="any" value="0"></div><div><label>Date</label><input name="date" type="date" value="${today()}"></div><div><button class="pri">Add to die-cut sheet stock</button></div></form></div>
+  <div class="card"><h2><span>Stock for this job</span></h2><div class="sub" style="margin-bottom:10px">Item: ${esc(item)}</div>
+  <form class="form" data-form="jmove" data-id="${j.id}"><div><label>Action</label><select name="dir"><option value="out">Take out of stock</option><option value="in">Add to stock</option></select></div><div><label>Stage</label><select name="stage">${STAGES.map(x=>opt(x,'')).join('')}</select></div><div><label>Quantity</label><input name="qty" type="number" min="0" step="any" required></div><div><button class="pri">Record</button></div></form></div>`;
+}
+
+const save=(p,fn)=>p.catch(e=>{S.err='Could not save. '+e.message;render();});
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const {act,id,v,s}=b.dataset;
+  if(act==='nav'){S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.jobView=null;S.q='';render();}
+  else if(act==='out'){signOut(auth);}
+  else if(act==='att'){save(setDoc(doc(db,'attendance',S.date+'_'+id),{date:S.date,empId:id,status:s}));}
+  else if(act==='delemp'){if(confirm('Delete this employee?'))save(deleteDoc(doc(db,'employees',id)));}
+  else if(act==='delwrk'){if(confirm('Delete this worker? Their ledger entries stay in the database but will no longer show.'))save(deleteDoc(doc(db,'workers',id)));}
+  else if(act==='openwrk'){S.wid=id;render();}
+  else if(act==='back'){S.wid=null;render();}
+  else if(act==='done'){save(updateDoc(doc(db,'ledger',id),{done:v==='1'}));}
+  else if(act==='jobview'){S.jobView=id;render();window.scrollTo(0,0);}
+  else if(act==='closejobview'){S.jobView=null;render();}
+  else if(act==='delstep'){if(confirm('Remove this step?'))updChain(id,c=>{c.splice(+b.dataset.i,1);});}
+  else if(act==='newjob'){S.view='jobs';S.jobForm=true;S.editJob=null;S.jobView=null;render();window.scrollTo(0,0);}
+  else if(act==='editjob'){S.editJob=id;S.jobForm=false;render();window.scrollTo(0,0);}
+  else if(act==='cancel'){S.jobForm=false;S.editJob=null;S.editProd=null;render();}
+  else if(act==='editprod'){S.editProd=id;render();window.scrollTo(0,0);}
+  else if(act==='delprod'){if(confirm('Delete this product?'))save(deleteDoc(doc(db,'products',id)));}
+  else if(act==='delcat'){const c=S.cats.find(x=>x.id===id);if(c&&S.prods.some(p=>p.cat===c.name))alert('Move or delete the products in this category first.');else if(confirm('Delete this category?'))save(deleteDoc(doc(db,'categories',id)));}
+  else if(act==='sheet'){S.sheet=id;render();window.scrollTo(0,0);}
+  else if(act==='closesheet'){S.sheet=null;render();}
+  else if(act==='print'){window.print();}
+  else if(act==='deljob'){if(confirm('Delete this job?'))save(deleteDoc(doc(db,'jobs',id)));}
+  else if(act==='deldel'){if(confirm('Delete this delivery?'))save(deleteDoc(doc(db,'deliveries',id)));}
+  else if(act==='backup'){backup().catch(err=>{S.err='Backup failed. '+err.message;render();});}
+  else if(act==='deltxn'){if(confirm('Delete this entry?'))save(deleteDoc(doc(db,'ledger',id)));}
+});
+
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='attdate'&&t.value){S.date=t.value;render();}
+  else if(t.name==='ptype'){t.form.dataset.t=t.value;}
+  else if((t.name==='cat'||t.name==='product')&&t.form&&t.form.dataset.form==='job'){lists(t.form,t.name==='cat');}
+  else if(t.classList.contains('jsel')){save(updateDoc(doc(db,'jobs',t.dataset.id),{status:t.value}));}
+  else if(t.classList.contains('dsel')){save(updateDoc(doc(db,'deliveries',t.dataset.id),{status:t.value}));}
+  else if(t.classList.contains('ssel')){updChain(t.dataset.id,c=>{c[+t.dataset.i].status=t.value;});}
+  else if(t.classList.contains('psel')){updChain(t.dataset.id,c=>{c[+t.dataset.i].proof={...(c[+t.dataset.i].proof||{}),status:t.value,date:today()};});}
+  else if(t.classList.contains('pfile')&&t.files&&t.files[0]){shrink(t.files[0]).then(img=>updChain(t.dataset.id,c=>{const x=c[+t.dataset.i];x.proof={...(x.proof||{}),img,status:(x.proof||{}).status||'None'};})).catch(()=>{S.err='Could not read that image.';render();});}
+});
+document.addEventListener('input',e=>{
+  if(e.target.name==='product'&&e.target.form&&e.target.form.dataset.form==='job')lists(e.target.form,false);
+  if(e.target.id==='q'){S.q=e.target.value;render();const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length);}
+});
+
+document.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const f=e.target,kind=f.dataset.form,d=Object.fromEntries(new FormData(f));
+  if(kind==='login'){
+    S.loginErr='';
+    try{await signInWithEmailAndPassword(auth,d.email,d.password);}
+    catch(err){S.loginErr='Email or password is not correct.';render();}
+    return;
+  }
+  if(kind==='job'){
+    if(d.art&&d.art.size){try{d.art=await shrink(d.art);}catch(x){S.err='Could not read that image. Try a JPG or PNG.';render();return;}}else{delete d.art;}
+    try{
+      if(f.dataset.id){save(setDoc(doc(db,'jobs',f.dataset.id),d,{merge:true}));}
+      else{const n=await nextNo('job');save(addDoc(collection(db,'jobs'),{...d,no:'JOB-'+String(n).padStart(4,'0'),status:'New',created:Date.now()}));}
+      S.jobForm=false;S.editJob=null;S.err='';render();
+    }catch(x){S.err='Could not save the job. '+x.message;render();}
+    return;
+  }
+  if(kind==='step'){updChain(f.dataset.id,c=>{c.push({...d,status:'Planned'});});f.reset();return;}
+  if(kind==='recv'){const j=S.jobs.find(x=>x.id===f.dataset.id);if(!j)return;const q=+d.qty||0;moveStock(itemName(j.product,j.size,j.color),'Die-cut sheets',q,'Received from die cutter',j.no);const c=(j.chain||[]).map(x=>x.kind==='Die cutting'?{...x,status:'Done'}:x);save(updateDoc(doc(db,'jobs',j.id),{recv:{qty:q,rej:+d.rej||0,date:d.date},chain:c}));return;}
+  if(kind==='jmove'){const j=S.jobs.find(x=>x.id===f.dataset.id);if(!j)return;const q=+d.qty||0;moveStock(itemName(j.product,j.size,j.color),d.stage,d.dir==='out'?-q:q,d.dir==='out'?'Used for job':'Produced for job',j.no);f.reset();return;}
+  if(kind==='smove'){const q=+d.qty||0;moveStock(d.item,d.stage,d.dir==='out'?-q:q,d.why||'Manual entry','');f.reset();return;}
+  if(kind==='cat'){save(addDoc(collection(db,'categories'),{name:d.name.trim()}));f.reset();return;}
+  if(kind==='prod'){if(f.dataset.id){save(setDoc(doc(db,'products',f.dataset.id),d,{merge:true}));S.editProd=null;render();}else{save(addDoc(collection(db,'products'),d));f.reset();}return;}
+  if(kind==='del'){save(addDoc(collection(db,'deliveries'),{...d,created:Date.now()}));f.reset();return;}
+  if(kind==='emp'){save(addDoc(collection(db,'employees'),d));}
+  else if(kind==='wrk'){save(addDoc(collection(db,'workers'),d));}
+  else if(kind==='issue'){save(addDoc(collection(db,'ledger'),{...d,type:'issue',workerId:S.wid,done:false,created:Date.now()}));if(d.stage)moveStock(d.item,d.stage,-(+d.qty||0),'Issued to '+wname(S.wid),d.job);}
+  else if(kind==='receive'){save(addDoc(collection(db,'ledger'),{...d,type:'receive',workerId:S.wid,created:Date.now()}));if(d.stage)moveStock(d.item,d.stage,+d.qty||0,'Received from '+wname(S.wid),d.job);}
+  f.reset();
+});
+
+render();
+</script>
+</body>
+</html>
