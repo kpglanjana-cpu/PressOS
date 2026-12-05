@@ -163,7 +163,7 @@ const isOverdue=t=>t.type==='issue'&&!t.done&&t.due&&t.due<today();
 const wname=id=>(S.wrk.find(w=>w.id===id)||{name:'Unknown'}).name;
 
 function loginView(){
-  return `<div class="login card"><h1>Print shop manager</h1><p class="sub">Sign in with your manager account.</p>
+  return `<div class="login card"><h1>PressOS manager</h1><p class="sub">Sign in with your manager account.</p>
   ${S.loginErr?`<div class="err">${esc(S.loginErr)}</div>`:''}
   <form data-form="login"><label>Email</label><input name="email" type="email" required autocomplete="username">
   <div style="height:10px"></div><label>Password</label><input name="password" type="password" required autocomplete="current-password">
@@ -288,7 +288,7 @@ function render(){
     jobs:['Production','Jobs','Every order, with a printable production sheet for the print team.',`<button class="pri" data-act="newjob">+ New job</button>`],
     del:['Production','Deliveries','Track dispatches and tracking numbers.']}[S.view];
   const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView}[S.view]();
-  el.innerHTML=`<div class="shell"><aside><div class="brand"><i class="logo">${ic('print')}</i><b>Print shop</b><span class="tag">Manager</span></div>
+  el.innerHTML=`<div class="shell"><aside><div class="brand"><i class="logo">${ic('print')}</i><b>PressOS</b><span class="tag">Manager</span></div>
   <div class="navs">${nav.map(([g,items])=>`<div class="grp">${g}</div>${items.map(([k,l,i])=>`<button class="ni ${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('')}`).join('')}</div>
   <div class="foot"><div class="who">${esc(S.user.email||'')}</div><button class="ni" data-act="backup">${ic('dl')}<span>Backup data</span></button><button class="ni" data-act="out">${ic('out')}<span>Sign out</span></button></div></aside>
   <main><div class="head"><div><div class="eyebrow">${H[0]}</div><h1>${H[1]}</h1><div class="sub">${H[2]}</div></div><div class="acts">${H[3]||''}</div></div>
