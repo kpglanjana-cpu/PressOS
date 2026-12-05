@@ -404,7 +404,7 @@ const valCode=(ty,v,all)=>{
   return v.replace(/\s+/g,'');
 };
 const combos=vt=>{let out=[[]];vt.forEach(t=>{if(!t.values.length)return;out=out.flatMap(a=>t.values.map(x=>[...a,{t:t.name,v:x.v,c:x.c,j:!!t.join}]));});return out;};
-const vcode=(p,parts)=>pcode(p)+parts.filter(x=>x.j).map(x=>x.c).join('')+parts.filter(x=>!x.j).map(x=>'-'+x.c).join('');
+const vcode=(p,parts)=>pcode(p)+parts.filter(x=>x.j).map(x=>x.c).join('')+parts.filter(x=>!x.j).map(x=>x.c).join('-');
 const vdesc=(p,parts)=>[p.name,...parts.map(x=>/gsm/i.test(x.t)?x.v+' gsm':x.v)].join(' · ');
 const dg=x=>String(x||'').replace(/[^0-9.]/g,'');
 const vkey=parts=>parts.map(x=>x.t+'='+x.v).join('|');
@@ -536,7 +536,7 @@ function stockView(){
   const by=g=>S.stock.filter(x=>x.stage===g).sort((a,b)=>a.item.localeCompare(b.item));
   return `<div class="card"><h2><span>Receive or adjust stock</span></h2><form class="form" data-form="smove">
   <div><label>Stage</label><select name="stage">${STAGES.map(x=>opt(x,'')).join('')}</select></div>
-  <div><label>Item</label><input name="item" required list="dl-stock" placeholder="Type a code, like TW-7x10"></div>
+  <div><label>Item</label><input name="item" required list="dl-stock" placeholder="Type a code, like TW7x10"></div>
   <div><label>Action</label><select name="dir"><option value="in">Add to stock</option><option value="out">Remove from stock</option></select></div>
   <div><label>Quantity</label><input name="qty" type="number" min="0" step="any" required></div>
   <div><label>Reason</label><input name="why" placeholder="From supplier, count correction"></div>
