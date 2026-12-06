@@ -212,10 +212,10 @@ main{padding:26px 30px 40px}
 .grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .grid5 .stat{padding:8px 10px}
 .grid5 .stat b{font-size:20px}
-.stat.sp{background:var(--okb)}.stat.sp span,.stat.sp b{color:var(--ok)}
-.stat.sw{background:var(--warnb)}.stat.sw span,.stat.sw b{color:var(--warn)}
-.stat.sb{background:var(--badb)}.stat.sb span,.stat.sb b{color:var(--bad)}
-.stat.sl{background:var(--tint)}.stat.sl span,.stat.sl b{color:var(--tintt)}
+.stat.tc-p{background:var(--okb)}.stat.tc-p span,.stat.tc-p b{color:var(--ok)}
+.stat.tc-w{background:var(--warnb)}.stat.tc-w span,.stat.tc-w b{color:var(--warn)}
+.stat.tc-b{background:var(--badb)}.stat.tc-b span,.stat.tc-b b{color:var(--bad)}
+.stat.tc-l{background:var(--tint)}.stat.tc-l span,.stat.tc-l b{color:var(--tintt)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:12px}
 .cdh{color:var(--mut);font-size:11px}
 .cd{border-radius:7px;padding:7px 0}
@@ -230,6 +230,14 @@ main{padding:26px 30px 40px}
 .tbl tr.hl{background:var(--tint)}
 .tbl tbody tr[data-act="amonth"]{cursor:pointer}
 @media (max-width:820px){.grid5{grid-template-columns:repeat(3,1fr)}}
+.attgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
+.mrow2{padding:8px;border-top:1px solid var(--line)}
+.mrow2.sel{background:var(--tint);border-radius:10px;border-top-color:transparent}
+.mhead{display:flex;align-items:center;gap:8px;cursor:pointer;margin-bottom:6px}
+.esel{width:auto;max-width:240px;font-weight:700;font-size:14px;padding:5px 8px}
+.dinp{width:auto;padding:3px 8px;font-size:12px}
+.lform{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--bg)}
+@media (max-width:820px){.attgrid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -254,7 +262,7 @@ const db=initializeFirestore(fb,{localCache:persistentLocalCache()});
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATUS=[['present','Present'],['late','Late'],['half','Half day'],['leave','Leave'],['absent','Absent']];
-const S={user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,leaves:[],attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
+const S={user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,leaves:[],lopen:false,llen:'full',lvf:{},attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
 let unsubs=[];
 
 const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d;};
@@ -312,7 +320,7 @@ function homeView(){
   <div class="stat"><span>Overdue returns</span><b class="${late.length?'red':''}">${late.length}</b><small>Past the expected date</small></div>
   <div class="stat"><span>Open jobs</span><b>${oj.length}</b><small>${lj.length} past due date</small></div>
   <div class="stat"><span>Deliveries in transit</span><b>${tr.length}</b><small>Not yet delivered</small></div></div>
-  <div class="chips"><button data-act="nav" data-v="mark">Mark attendance</button><button data-act="nav" data-v="emp">Add employee</button><button data-act="nav" data-v="ledger">Issue materials</button><button data-act="nav" data-v="ledger">Receive products</button><button data-act="newjob">New job</button><button data-act="nav" data-v="del">Add delivery</button></div>
+  <div class="chips"><button data-act="nav" data-v="att">Mark attendance</button><button data-act="nav" data-v="emp">Add employee</button><button data-act="nav" data-v="ledger">Issue materials</button><button data-act="nav" data-v="ledger">Receive products</button><button data-act="newjob">New job</button><button data-act="nav" data-v="del">Add delivery</button></div>
   <div class="two">
   <div class="card"><h2><span>${ic('warn')}Overdue returns</span><button class="sm" data-act="nav" data-v="wrk">All workers</button></h2>
   ${late.length?late.map(x=>`<div class="row"><div><b>${esc(wname(x.workerId))}</b><div class="sub">${esc(x.qty)} ${esc(x.unit||'')} ${esc(x.item)} · due ${esc(x.due)}${x.job?' · Job '+esc(x.job):''}</div></div><span class="pill bad">Overdue</span></div>`).join(''):'<div class="empty">Nothing overdue.</div>'}</div>
@@ -322,32 +330,39 @@ function homeView(){
   ${recent.length?recent.map(x=>`<div class="row"><div><b>${x.type==='issue'?'Issued':'Received'}: ${esc(x.qty)} ${x.type==='issue'?esc(x.unit||'')+' ':''}${esc(x.item)}</b><div class="sub">${esc(wname(x.workerId))} · ${esc(x.date)}${x.job?' · Job '+esc(x.job):''}</div></div><span class="pill ${x.type==='issue'?'warn':'ok'}">${x.type==='issue'?'Issued':'Received'}</span></div>`).join(''):'<div class="empty">No activity yet. Issue materials to a worker to get started.</div>'}</div>`;
 }
 
-const ATT=[['present','Present'],['late','Late'],['half','Half day'],['absent','Absent'],['leave','Leave']];
+const ATT=[['present','Present'],['late','Late'],['half','Half'],['absent','Absent'],['leave','Leave']];
 const LTYPES=['Annual','Sick','Casual','Unpaid','Other'];
 const ALW={Annual:['al',14],Sick:['sl',7],Casual:['cl',7]};
-const isWk=d=>{const x=new Date(d+'T00:00:00').getDay();return x===0||x===6;};
+const DAYH=8;
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const wdOf=e=>(e&&e.wd!==undefined&&e.wd!=='')?String(e.wd):'12345';
+const works=(e,d)=>wdOf(e).includes(String(new Date(d+'T00:00:00').getDay()));
+const worksLabel=e=>{const w=wdOf(e),o=[1,2,3,4,5,6,0].filter(n=>w.includes(String(n)));if(o.length===7)return 'every day';const ix=o.map(n=>n===0?7:n),c=ix.every((v,i)=>i===0||v===ix[i-1]+1);return c&&o.length>2?DN[o[0]]+' to '+DN[o[o.length-1]]:o.map(n=>DN[n]).join(', ');};
+const empById=id=>S.emp.find(x=>x.id===id);
 const fmtD=d=>new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const monthLabel=m=>new Date(m+'-01T00:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'});
 const shiftM=(m,n)=>{const [y,mo]=m.split('-').map(Number),d=new Date(y,mo-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
 const shiftD=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return ymd(x);};
 const dim=m=>{const [y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate();};
-const leaveOn=(eid,d)=>S.leaves.find(l=>l.empId===eid&&l.from<=d&&d<=l.to&&!isWk(d));
-const stAt=(eid,d)=>{const k=d+'_'+eid,x=S.att[k]||S.attHist[k];if(x)return x;const l=leaveOn(eid,d);return l?(l.half?'half':'leave'):'';};
+const leaveOn=(eid,d)=>{const e=empById(eid);return S.leaves.find(l=>l.empId===eid&&l.from<=d&&d<=l.to&&works(e,d));};
+const stAt=(eid,d)=>{const k=d+'_'+eid,x=S.att[k]||S.attHist[k];if(x)return x;const l=leaveOn(eid,d);return l?((l.len==='short'||l.len==='half'||l.half)?'half':'leave'):'';};
 function monthOf(eid,m){
-  const n=dim(m),t=today(),days=[],c={present:0,late:0,half:0,absent:0,leave:0,none:0};
-  for(let i=1;i<=n;i++){const d=m+'-'+String(i).padStart(2,'0'),wk=isWk(d),st=stAt(eid,d);days.push({d,i,wk,st});if(st)c[st]++;else if(!wk&&d<=t)c.none++;}
+  const e=empById(eid),n=dim(m),t=today(),days=[],c={present:0,late:0,half:0,absent:0,leave:0,none:0};
+  for(let i=1;i<=n;i++){const d=m+'-'+String(i).padStart(2,'0'),wk=!works(e,d),st=stAt(eid,d);days.push({d,i,wk,st});if(st)c[st]++;else if(!wk&&d<=t)c.none++;}
   return {days,c};
 }
-function workDays(from,to,half){
+function workDays(e,from,to,len){
   const a=new Date(from+'T00:00:00'),b=new Date(to+'T00:00:00');let n=0;
   if(isNaN(a)||isNaN(b)||b<a)return 0;
-  for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1)){const x=d.getDay();if(x!==0&&x!==6)n++;}
-  return half&&from===to&&n?0.5:n;
+  for(const d=new Date(a);d<=b;d.setDate(d.getDate()+1)){if(works(e,ymd(d)))n++;}
+  return len==='half'&&from===to&&n?0.5:n;
 }
+function hoursBetween(t1,t2){const p=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?(+m[1])*60+(+m[2]):NaN;},a=p(t1),b=p(t2);return isNaN(a)||isNaN(b)||b<=a?0:(b-a)/60;}
 const allowOf=(e,type)=>{const a=ALW[type];if(!a||!e)return null;const v=e[a[0]];return (v===undefined||v==='')?a[1]:+v;};
 const usedOf=(eid,type,yr)=>S.leaves.filter(l=>l.empId===eid&&l.type===type&&(l.from||'').startsWith(yr)).reduce((a,l)=>a+(+l.days||0),0);
 const leftOf=(e,type,yr)=>{const a=allowOf(e,type);return a===null?null:a-usedOf(e.id,type,yr);};
-const num=x=>String(+(+x).toFixed(1));
+const num=x=>String(+(+x).toFixed(2));
+const lenText=l=>l.len==='short'?'Short, '+num(l.hours||0)+'h':(l.len==='half'||l.half)?'Half day':'Full days';
 function loadAttMonth(m){
   if(S.amL[m])return;S.amL[m]=1;
   getDocs(query(collection(db,'attendance'),where('date','>=',m+'-01'),where('date','<=',m+'-31'))).then(x=>{x.docs.forEach(d=>{S.attHist[d.id]=d.data().status;});render();}).catch(()=>{S.amL[m]=0;});
@@ -357,11 +372,15 @@ function loadAttEmp(id){
   getDocs(query(collection(db,'attendance'),where('empId','==',id))).then(x=>{x.docs.forEach(d=>{S.attHist[d.id]=d.data().status;});render();}).catch(()=>{S.aeL[id]=0;});
 }
 function lprev(f){
-  const el=document.getElementById('lprev');if(!el)return;
-  const g=n=>f.elements[n]&&f.elements[n].value,from=g('from'),to=g('to'),half=f.elements.half&&f.elements.half.checked,type=g('type');
-  const n=workDays(from,to,half);let txt=n+' working day'+(n===1?'':'s');
-  const e=S.emp.find(x=>x.id===g('empId'));
-  if(e){const left=leftOf(e,type,(from||today()).slice(0,4));if(left!==null)txt+=' · '+num(left-n)+' '+type.toLowerCase()+' days left after this';}
+  const el=document.getElementById('lprev');
+  const g=n=>(f.elements[n]&&f.elements[n].value)||'',len=S.llen,e=empById(g('empId')),type=g('type'),from=g('from'),to=len==='full'?g('to'):from;
+  S.lvf={type,from,to:g('to'),t1:g('t1'),t2:g('t2'),reason:g('reason')};
+  if(!el)return;
+  let days=0,txt;
+  if(len==='short'){const h=hoursBetween(g('t1'),g('t2'));days=h>0?h/DAYH:0;txt=num(h)+' hour'+(h===1?'':'s')+' · '+num(days)+' day';}
+  else{days=workDays(e,from,to,len);txt=num(days)+' working day'+(days===1?'':'s');}
+  if(e){const left=leftOf(e,type,(from||today()).slice(0,4));if(left!==null&&days)txt+=' · '+num(left-days)+' '+type.toLowerCase()+' days left after this';}
+  if(e&&from&&len!=='full'&&!works(e,from))txt+=' · day off for '+e.name;
   el.textContent=txt;
 }
 const EF=[['name','Full name','text',0,1],['phone','Phone','text'],['role','Role','text'],['rate','Daily pay','number'],['join','Join date','date'],['al','Annual leave days per year','number'],['sl','Sick leave days per year','number'],['cl','Casual leave days per year','number']];
@@ -369,6 +388,7 @@ function eForm(e){
   const val=k=>{const x=e?e[k]:undefined;return (x===undefined||x==='')?(!e&&k==='join'?today():k==='al'?14:(k==='sl'||k==='cl')?7:''):x;};
   return `<div class="card"><h2><span>${e?'Edit '+esc(e.name):'New employee'}</span>${e&&e.no?`<span class="wno">${esc(e.no)}</span>`:'<span class="sub">Number assigned on save</span>'}</h2>
   <form class="form" data-form="employee" ${e?`data-id="${e.id}"`:''}>${EF.map(f=>fld(f,val(f[0]))).join('')}
+  <div class="full"><label>Works on</label><div class="opts">${[[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[0,'Sun']].map(([n,l])=>`<label class="chk" style="margin:0"><input type="checkbox" name="wd${n}" ${wdOf(e).includes(String(n))?'checked':''}> ${l}</label>`).join('')}</div><div class="sub" style="margin-top:4px">Days they do not work are greyed out and are not counted as unmarked.</div></div>
   <div class="full"><button class="pri">${e?'Save changes':'Save employee'}</button> <button type="button" data-act="ecancel">Cancel</button></div></form></div>`;
 }
 function empView(){
@@ -378,71 +398,74 @@ function empView(){
   ${unnum?`<div class="card" style="padding:12px 16px"><div class="note" style="margin:0"><span>${unnum} employee${unnum>1?'s':''} without a number</span><button class="sm pri" data-act="enumall">Assign numbers</button></div></div>`:''}
   <div class="card"><h2><span>Employees <span class="sub">· ${list.length}</span></span></h2>
   <div class="filters"><input id="q" placeholder="Search name, number, role" value="${esc(S.q)}"></div>
-  ${list.length?`<table class="tbl"><colgroup><col style="width:96px"><col><col class="hm" style="width:130px"><col class="hm" style="width:120px"><col style="width:130px"></colgroup><thead><tr><th>No.</th><th>Name</th><th class="hm">Role</th><th class="hm">Phone</th><th></th></tr></thead><tbody>${list.map(e=>`<tr><td>${e.no?`<span class="wno">${esc(e.no)}</span>`:'<span class="sub">None</span>'}</td><td class="ell"><b>${esc(e.name)}</b></td><td class="hm ell sub">${esc(e.role||'')}</td><td class="hm ell sub">${esc(e.phone||'')}</td><td class="r"><button class="sm" data-act="eedit" data-id="${e.id}">Edit</button> <button class="sm del" data-act="edel" data-id="${e.id}">Delete</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No employees yet. Click Add employee to create the first one.</div>'}</div>`;
+  ${list.length?`<table class="tbl"><colgroup><col style="width:96px"><col><col class="hm" style="width:120px"><col class="hm" style="width:110px"><col style="width:130px"></colgroup><thead><tr><th>No.</th><th>Name</th><th class="hm">Role</th><th class="hm">Works</th><th></th></tr></thead><tbody>${list.map(e=>`<tr><td>${e.no?`<span class="wno">${esc(e.no)}</span>`:'<span class="sub">None</span>'}</td><td class="ell"><b>${esc(e.name)}</b></td><td class="hm ell sub">${esc(e.role||'')}</td><td class="hm ell sub">${esc(worksLabel(e))}</td><td class="r"><button class="sm" data-act="eedit" data-id="${e.id}">Edit</button> <button class="sm del" data-act="edel" data-id="${e.id}">Delete</button></td></tr>`).join('')}</tbody></table>`:'<div class="empty">No employees yet. Click Add employee to create the first one.</div>'}</div>`;
 }
-function markView(){
-  const d=S.date,wk=isWk(d);
-  if(d<ymd(daysAgo(50)))loadAttMonth(d.slice(0,7));
-  const rows=S.emp.map(e=>({e,st:stAt(e.id,d),exp:!!(S.att[d+'_'+e.id]||S.attHist[d+'_'+e.id]),lv:leaveOn(e.id,d)}));
-  const c={present:0,late:0,half:0,absent:0,leave:0,none:0};rows.forEach(r=>{if(r.st)c[r.st]++;else if(!wk)c.none++;});
+function markCard(sid){
+  const d=S.date;
+  const rows=S.emp.map(e=>({e,st:stAt(e.id,d),ex:!!(S.att[d+'_'+e.id]||S.attHist[d+'_'+e.id]),lv:leaveOn(e.id,d),off:!works(e,d)}));
+  const c={present:0,late:0,half:0,absent:0,leave:0,none:0};rows.forEach(r=>{if(r.st)c[r.st]++;else if(!r.off)c.none++;});
   const pill=(k,l,cls)=>`<span class="pill ${cls}">${l} ${c[k]}</span>`;
   const label=new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
-  return `<div class="card"><h2><span>Mark attendance</span><span class="mnav"><button class="sm" data-act="dprev" aria-label="Previous day">‹</button><b style="min-width:150px;text-align:center;display:inline-block">${label}</b><button class="sm" data-act="dnext" aria-label="Next day">›</button><button class="sm" data-act="dtoday">Today</button></span></h2>
-  ${wk?'<div class="note" style="margin-bottom:10px"><span>Weekend. Marking is optional.</span></div>':''}
-  <div class="chips2" style="align-items:center">${pill('present','Present','ok')}${pill('late','Late','warn')}${pill('absent','Absent','bad')}${pill('leave','Leave','')}${pill('half','Half day','warn')}<span class="pill">Unmarked ${c.none}</span><span style="flex:1"></span><button class="sm" data-act="allpresent" ${wk||!c.none?'disabled':''}>Mark unmarked as present</button></div>
-  ${rows.length?rows.map(r=>`<div class="mrow"><i class="avatar">${esc(ini(r.e.name))}</i><div class="grow"><b>${esc(r.e.name)}</b><div class="sub ${r.lv&&!r.exp?'lvn':''}">${r.lv&&!r.exp?esc(r.lv.type)+' leave, approved ('+fmtD(r.lv.from)+' to '+fmtD(r.lv.to)+')':esc(r.e.role||'')}</div></div><div class="opts">${ATT.map(([k,l])=>`<button class="sm sbtn ${r.st===k?'on s-'+k:''}" data-act="att" data-id="${r.e.id}" data-s="${k}">${l}</button>`).join('')}</div></div>`).join(''):'<div class="empty">Add employees first, then mark attendance here.</div>'}
-  <div class="sub" style="margin-top:10px">Each tap saves right away. Tap the same button again to clear it. Employees on recorded leave are pre-marked.</div></div>`;
+  const note=r=>{if(r.lv&&!r.ex){const l=r.lv;return l.len==='short'?esc(l.type)+' short leave '+esc(l.t1)+' to '+esc(l.t2)+', approved':(l.len==='half'||l.half)?esc(l.type)+' half day, approved ('+fmtD(l.from)+')':esc(l.type)+' leave, approved ('+fmtD(l.from)+' to '+fmtD(l.to)+')';}return r.off&&!r.st?'Day off':esc(r.e.role||'');};
+  return `<div class="card"><h2><span>Mark attendance</span><span class="mnav"><button class="sm" data-act="dprev" aria-label="Previous day">‹</button><input type="date" id="attdate" class="dinp" value="${esc(d)}"><button class="sm" data-act="dnext" aria-label="Next day">›</button><button class="sm" data-act="dtoday">Today</button></span></h2>
+  <div class="sub" style="margin-bottom:8px"><b>${label}</b></div>
+  <div class="chips2" style="align-items:center">${pill('present','Present','ok')}${pill('late','Late','warn')}${pill('absent','Absent','bad')}${pill('leave','Leave','')}${pill('half','Half','warn')}<span class="pill">Unmarked ${c.none}</span><span style="flex:1"></span><button class="sm" data-act="allpresent" ${c.none?'':'disabled'}>Mark unmarked as present</button></div>
+  ${rows.length?rows.map(r=>`<div class="mrow2 ${sid===r.e.id?'sel':''}"><div class="mhead" data-act="aopen" data-id="${r.e.id}"><i class="avatar">${esc(ini(r.e.name))}</i><div><b>${esc(r.e.name)}</b><div class="sub ${r.lv&&!r.ex?'lvn':''}">${note(r)}</div></div></div><div class="opts">${ATT.map(([k,l])=>`<button class="sm sbtn ${r.st===k?'on s-'+k:''}" data-act="att" data-id="${r.e.id}" data-s="${k}">${l}</button>`).join('')}</div></div>`).join(''):'<div class="empty">Add employees first, then mark attendance here.</div>'}
+  <div class="sub" style="margin-top:10px">Each tap saves right away. Tap the same button again to clear it. Click a name to open that person's month.</div></div>`;
 }
-function attView(){
-  const m=S.amonth,q=S.q.toLowerCase();
-  loadAttMonth(m);
-  const list=S.emp.filter(e=>!q||[e.name,e.no,e.role].some(x=>(x||'').toLowerCase().includes(q)));
-  const left=`<div class="card lst"><h2><span>Attendance <span class="sub">· ${monthLabel(m)}</span></span><span class="mnav"><button class="sm" data-act="mprev" aria-label="Previous month">‹</button><button class="sm" data-act="mnext" aria-label="Next month">›</button></span></h2>
-  <input id="q" placeholder="Search employee" value="${esc(S.q)}" style="margin-bottom:8px">
-  ${list.length?list.map(e=>{const c=monthOf(e.id,m).c;return `<div class="wrow ${S.aeid===e.id?'sel':''}" data-act="aopen" data-id="${e.id}"><i class="avatar">${esc(ini(e.name))}</i><div class="grow"><b>${esc(e.name)}</b><div class="sub">Present ${c.present} · Late ${c.late} · Absent ${c.absent?`<span class="red">${c.absent}</span>`:0} · Leave ${c.leave}</div></div></div>`;}).join(''):'<div class="empty">No employees found.</div>'}</div>`;
-  const e=S.aeid&&S.emp.find(x=>x.id===S.aeid);
-  let right='<div class="card"><div class="empty">Select an employee to see their attendance.</div></div>';
-  if(e){
-    const {days,c}=monthOf(e.id,m),lead=(new Date(m+'-01T00:00:00').getDay()+6)%7,t=today();
-    const cells=['M','T','W','T','F','S','S'].map(x=>`<div class="cdh">${x}</div>`).join('')+'<div></div>'.repeat(lead)+days.map(x=>`<div class="cd ${x.st?'s-'+x.st:(x.wk?'wk':(x.d<=t?'s-none':''))}" title="${esc(x.d)}">${x.i}</div>`).join('');
-    const ms=new Set([m,t.slice(0,7)]);
-    [...Object.keys(S.att),...Object.keys(S.attHist)].forEach(k=>{if(k.endsWith('_'+e.id))ms.add(k.slice(0,7));});
-    S.leaves.filter(l=>l.empId===e.id).forEach(l=>{ms.add(l.from.slice(0,7));ms.add(l.to.slice(0,7));});
-    const lv=S.leaves.filter(l=>l.empId===e.id&&l.from.slice(0,7)<=m&&l.to.slice(0,7)>=m);
-    right=`<button class="backm" data-act="aback">Back to employees</button>
-    <div class="card"><h2><span><i class="avatar">${esc(ini(e.name))}</i> ${esc(e.name)} ${e.no?`<span class="wno">${esc(e.no)}</span>`:''}</span><button class="sm" data-act="addleavefor">+ Add leave</button></h2>
-    <div class="sub" style="margin-bottom:10px">${esc(e.role||'')}</div>
-    <div class="grid5"><div class="stat sp"><span>Present</span><b>${c.present}</b></div><div class="stat sw"><span>Late</span><b>${c.late}</b></div><div class="stat sw"><span>Half day</span><b>${c.half}</b></div><div class="stat sb"><span>Absent</span><b>${c.absent}</b></div><div class="stat sl"><span>Leave</span><b>${c.leave}</b></div></div>
-    <div class="sub" style="margin:14px 0 6px"><b>${monthLabel(m)}</b></div>
-    <div class="cal">${cells}</div>
-    <div class="legend"><span><i class="lg s-present"></i> Present</span><span><i class="lg s-late"></i> Late or half</span><span><i class="lg s-absent"></i> Absent</span><span><i class="lg s-leave"></i> Leave</span><span><i class="lg wk"></i> Weekend</span><span><i class="lg s-none"></i> Unmarked</span></div>
-    ${lv.length?`<div class="sub" style="margin:14px 0 4px"><b>Leave this month</b></div>${lv.map(l=>`<div class="row"><div>${esc(l.type)} · ${fmtD(l.from)}${l.to!==l.from?' to '+fmtD(l.to):''}${l.half?' (half day)':''}<div class="sub">${esc(l.reason||'')}</div></div><span class="pill">${num(l.days)} day${+l.days===1?'':'s'}</span></div>`).join('')}`:''}</div>
-    <div class="card"><h2><span>All months</span></h2><table class="tbl"><colgroup><col><col style="width:70px"><col style="width:60px"><col style="width:64px"><col style="width:60px"></colgroup><thead><tr><th>Month</th><th class="r">Present</th><th class="r">Late</th><th class="r">Absent</th><th class="r">Leave</th></tr></thead><tbody>${[...ms].sort().reverse().map(mm=>{const x=monthOf(e.id,mm).c;return `<tr class="${mm===m?'hl':''}" data-act="amonth" data-id="${mm}"><td>${monthLabel(mm)}</td><td class="r">${x.present}</td><td class="r">${x.late}</td><td class="r">${x.absent}</td><td class="r">${x.leave}</td></tr>`;}).join('')}</tbody></table></div>`;
-  }
-  return `<div class="split ${S.aeid?'has':''}">${left}<div class="pane">${right}</div></div>`;
+function leaveForm(e){
+  const len=S.llen,t=today(),f=S.lvf||{},v=(k,d)=>esc(f[k]!==undefined&&f[k]!==''?f[k]:d);
+  return `<div class="lform"><div class="sub" style="margin-bottom:6px"><b>Add leave for ${esc(e.name)}</b></div>
+  <form data-form="leave"><input type="hidden" name="empId" value="${e.id}"><div class="form">
+  <div><label>Type</label><select name="type">${LTYPES.map(x=>opt(x,f.type||'Annual')).join('')}</select></div>
+  <div><label>Length</label><span class="seg">${[['full','Full day'],['half','Half day'],['short','Short']].map(([k,l])=>`<button type="button" class="${len===k?'on':''}" data-act="llen" data-id="${k}">${l}</button>`).join('')}</span></div>
+  <div><label>${len==='full'?'From':'Date'}</label><input name="from" type="date" required value="${v('from',t)}"></div>
+  ${len==='full'?`<div><label>To</label><input name="to" type="date" required value="${v('to',t)}"></div>`:''}
+  ${len==='short'?`<div><label>From time</label><input name="t1" type="time" value="${v('t1','14:00')}"></div><div><label>To time</label><input name="t2" type="time" value="${v('t2','16:00')}"></div>`:''}
+  <div><label>Reason</label><input name="reason" value="${v('reason','')}"></div></div>
+  <div class="acts2"><button class="pri">Save leave</button><button type="button" data-act="addleave">Cancel</button><span class="sub" id="lprev">Pick the dates to see the day count.</span></div></form></div>`;
 }
-function leaveView(){
-  const q=S.q.toLowerCase(),t=today(),tm=t.slice(0,7),emp=id=>S.emp.find(e=>e.id===id)||{name:'Unknown'};
-  let rows=S.leaves.filter(l=>(!S.lvemp||l.empId===S.lvemp)&&(!S.lvtype||l.type===S.lvtype)&&(!q||[emp(l.empId).name,l.reason,l.type].some(x=>(x||'').toLowerCase().includes(q))));
+function panelCard(sid){
+  const e=empById(sid),m=S.amonth,t=today();
+  if(!e)return '<div class="card" id="apanel"><div class="empty">Add employees first to see their attendance.</div></div>';
+  const {days,c}=monthOf(sid,m),lead=(new Date(m+'-01T00:00:00').getDay()+6)%7;
+  const cells=['M','T','W','T','F','S','S'].map(x=>`<div class="cdh">${x}</div>`).join('')+'<div></div>'.repeat(lead)+days.map(x=>`<div class="cd ${x.st?'s-'+x.st:(x.wk?'wk':(x.d<=t?'s-none':''))}" title="${esc(x.d)}">${x.i}</div>`).join('');
+  const ms=new Set([m,t.slice(0,7)]);
+  [...Object.keys(S.att),...Object.keys(S.attHist)].forEach(k=>{if(k.endsWith('_'+sid))ms.add(k.slice(0,7));});
+  S.leaves.filter(l=>l.empId===sid).forEach(l=>{ms.add(l.from.slice(0,7));ms.add(l.to.slice(0,7));});
+  const sel=`<select id="aemp" class="esel" aria-label="Employee">${S.emp.map(x=>`<option value="${x.id}" ${x.id===sid?'selected':''}>${esc((x.no?x.no+' · ':'')+x.name)}</option>`).join('')}</select>`;
+  return `<div class="card" id="apanel"><h2><span><i class="avatar">${esc(ini(e.name))}</i>${sel}</span><button class="sm pri" data-act="addleave">+ Add leave</button></h2>
+  <div class="sub" style="margin-bottom:10px">${e.no?esc(e.no)+' · ':''}Works ${esc(worksLabel(e))}${e.role?' · '+esc(e.role):''}</div>
+  ${S.lopen?leaveForm(e):''}
+  <div class="grid5"><div class="stat tc-p"><span>Present</span><b>${c.present}</b></div><div class="stat tc-w"><span>Late</span><b>${c.late}</b></div><div class="stat tc-w"><span>Half day</span><b>${c.half}</b></div><div class="stat tc-b"><span>Absent</span><b>${c.absent}</b></div><div class="stat tc-l"><span>Leave</span><b>${c.leave}</b></div></div>
+  <div class="mnav" style="margin:14px 0 6px"><button class="sm" data-act="mprev" aria-label="Previous month">‹</button><b>${monthLabel(m)}</b><button class="sm" data-act="mnext" aria-label="Next month">›</button></div>
+  <div class="cal">${cells}</div>
+  <div class="legend"><span><i class="lg s-present"></i> Present</span><span><i class="lg s-late"></i> Late, half or short</span><span><i class="lg s-absent"></i> Absent</span><span><i class="lg s-leave"></i> Leave</span><span><i class="lg wk"></i> Day off</span><span><i class="lg s-none"></i> Unmarked</span></div>
+  <div class="sub" style="margin:14px 0 4px"><b>All months</b></div>
+  <table class="tbl"><colgroup><col><col style="width:70px"><col style="width:56px"><col style="width:64px"><col style="width:56px"></colgroup><thead><tr><th>Month</th><th class="r">Present</th><th class="r">Late</th><th class="r">Absent</th><th class="r">Leave</th></tr></thead><tbody>${[...ms].sort().reverse().map(mm=>{const x=monthOf(sid,mm).c;return `<tr class="${mm===m?'hl':''}" data-act="amonth" data-id="${mm}"><td>${monthLabel(mm)}</td><td class="r">${x.present}</td><td class="r">${x.late}</td><td class="r">${x.absent}</td><td class="r">${x.leave}</td></tr>`;}).join('')}</tbody></table></div>`;
+}
+function leaveRecords(){
+  const q=S.q.toLowerCase(),t=today(),tm=t.slice(0,7);
+  let rows=S.leaves.filter(l=>(!S.lvemp||l.empId===S.lvemp)&&(!S.lvtype||l.type===S.lvtype)&&(!q||[(empById(l.empId)||{}).name,l.reason,l.type].some(x=>(x||'').toLowerCase().includes(q))));
   const cnt={all:rows.length,month:rows.filter(l=>l.from.slice(0,7)<=tm&&l.to.slice(0,7)>=tm).length,up:rows.filter(l=>l.from>t).length};
   if(S.lvstat==='month')rows=rows.filter(l=>l.from.slice(0,7)<=tm&&l.to.slice(0,7)>=tm);
   if(S.lvstat==='up')rows=rows.filter(l=>l.from>t);
   rows.sort((a,b)=>b.from.localeCompare(a.from));
   const chip=(k,l,n)=>`<button class="chipf ${S.lvstat===k?'on':''}" data-act="lvstat" data-id="${k}">${l} ${n}</button>`;
-  const row=l=>{const e=emp(l.empId),al=allowOf(e,l.type),left=al===null?null:leftOf(e,l.type,l.from.slice(0,4));
-    return `<tr><td class="ell">${esc(e.name)}</td><td><span class="pill ${l.type==='Annual'?'':'warn'}">${esc(l.type)}</span></td><td class="ell">${fmtD(l.from)}${l.to!==l.from?' to '+fmtD(l.to):''}${l.half?', half day':''} <span class="sub">${l.reason?'· '+esc(l.reason):''}</span></td><td class="r">${num(l.days)}</td><td class="hm">${left===null?'<span class="sub">—</span>':num(left)+' of '+num(al)}</td><td class="r">${kebab(l.id,`<button class="del" data-act="ldel" data-id="${l.id}">Delete</button>`)}</td></tr>`;};
-  return `<div class="card"><h2><span>Record leave</span></h2><form data-form="leave"><div class="form">
-  <div><label>Employee</label><select name="empId" required><option value="">Choose employee</option>${S.emp.map(e=>`<option value="${e.id}" ${e.id===S.lemp?'selected':''}>${esc(e.no||'')} ${esc(e.name)}</option>`).join('')}</select></div>
-  <div><label>Leave type</label><select name="type">${LTYPES.map(x=>opt(x,'Annual')).join('')}</select></div>
-  <div><label>From</label><input name="from" type="date" required value="${t}"></div>
-  <div><label>To</label><input name="to" type="date" required value="${t}"></div>
-  <div><label>Reason</label><input name="reason"></div></div>
-  <div class="acts2"><label class="chk" style="margin:0"><input type="checkbox" name="half"> Half day</label><button class="pri">Save leave</button><span class="sub" id="lprev">Choose dates to see the day count.</span></div></form></div>
-  <div class="card"><h2><span>Leave records <span class="sub">· ${rows.length}</span></span></h2>
+  const row=l=>{const e=empById(l.empId)||{name:'Unknown'},al=allowOf(e,l.type),left=al===null?null:leftOf(e,l.type,l.from.slice(0,4));
+    return `<tr><td class="ell">${esc(e.name)}</td><td><span class="pill ${l.type==='Annual'?'':'warn'}">${esc(l.type)}</span></td><td class="ell">${fmtD(l.from)}${l.to!==l.from?' to '+fmtD(l.to):''} <span class="sub">${l.reason?'· '+esc(l.reason):''}</span></td><td class="hm">${esc(lenText(l))}</td><td class="r">${num(l.days)}</td><td class="hm">${left===null?'<span class="sub">—</span>':num(left)+' of '+num(al)}</td><td class="r">${kebab(l.id,`<button class="del" data-act="ldel" data-id="${l.id}">Delete</button>`)}</td></tr>`;};
+  return `<div class="card"><h2><span>Leave records <span class="sub">· ${rows.length}</span></span></h2>
   <div class="filters"><input id="q" placeholder="Search employee or reason" value="${esc(S.q)}"><select id="lvemp"><option value="">All employees</option>${S.emp.map(e=>`<option value="${e.id}" ${e.id===S.lvemp?'selected':''}>${esc(e.name)}</option>`).join('')}</select><select id="lvtype"><option value="">All types</option>${LTYPES.map(x=>opt(x,S.lvtype)).join('')}</select></div>
   <div class="chips2">${chip('','All',cnt.all)}${chip('month','This month',cnt.month)}${chip('up','Upcoming',cnt.up)}</div>
-  ${rows.length?`<table class="tbl"><colgroup><col style="width:130px"><col style="width:72px"><col><col style="width:44px"><col class="hm" style="width:90px"><col style="width:40px"></colgroup><thead><tr><th>Employee</th><th>Type</th><th>Dates and reason</th><th class="r">Days</th><th class="hm">Balance left</th><th></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`:'<div class="empty">No leave recorded yet.</div>'}
-  <div class="sub" style="margin-top:10px">Saved leave marks those days as Leave on the attendance pages. Weekends are skipped in the day count.</div></div>`;
+  ${rows.length?`<table class="tbl"><colgroup><col style="width:130px"><col style="width:74px"><col><col class="hm" style="width:96px"><col style="width:46px"><col class="hm" style="width:84px"><col style="width:40px"></colgroup><thead><tr><th>Employee</th><th>Type</th><th>Dates and reason</th><th class="hm">Length</th><th class="r">Days</th><th class="hm">Balance</th><th></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`:'<div class="empty">No leave recorded yet. Pick an employee above and click Add leave.</div>'}
+  <div class="sub" style="margin-top:10px">Saved leave shows on the calendar and in the marking list. Days an employee does not work are skipped.</div></div>`;
+}
+function attView(){
+  const m=S.amonth;
+  loadAttMonth(m);if(S.date<ymd(daysAgo(50)))loadAttMonth(S.date.slice(0,7));
+  const sid=(S.aeid&&empById(S.aeid))?S.aeid:(S.emp[0]?S.emp[0].id:'');
+  if(sid)loadAttEmp(sid);
+  return `<div class="attgrid">${markCard(sid)}${panelCard(sid)}</div>${leaveRecords()}`;
 }
 
 const ini=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
@@ -621,13 +644,11 @@ function render(){
   const el=document.getElementById('app');
   if(!S.user){el.innerHTML='<div class="loginwrap">'+loginView()+'</div>';return;}
   if(S.sheet){const h=sheetView();if(h){el.innerHTML=h;return;}}
-  const nav=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['mark','Mark attendance','cal'],['att','Attendance','dash'],['leave','Leave','sun']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['grn','GRNs','dl'],['jobs','Jobs','job'],['del','Deliveries','truck'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]]];
+  const nav=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['grn','GRNs','dl'],['jobs','Jobs','job'],['del','Deliveries','truck'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]]];
   const H={
-    home:['Shop control · all-in-one','Overview','Live overview of your people, materials, and returns.',`<button class="pri" data-act="nav" data-v="emp">+ Add employee</button><button data-act="nav" data-v="mark">Mark attendance</button>`],
+    home:['Shop control · all-in-one','Overview','Live overview of your people, materials, and returns.',`<button class="pri" data-act="nav" data-v="emp">+ Add employee</button><button data-act="nav" data-v="att">Mark attendance</button>`],
     emp:['People','Employees','Everyone who works in your shop.',`<button class="pri" data-act="newemp">+ Add employee</button>`],
-    mark:['People','Mark attendance','Tap a status for each person. Each tap saves right away.'],
-    leave:['People','Leave','Record leave and keep an eye on balances.'],
-    att:['People','Attendance','Monthly attendance for everyone. Click a name to see their months.'],
+    att:['People','Attendance','Mark the day, check anyone\'s month, and record leave, all in one place.'],
     wrk:['Production','Outside workers','Profiles, ID cards, and the materials each worker holds.',`<button class="pri" data-act="newwrk">+ Add worker</button>`],
     ledger:['Production','Issue and receive','Record materials issued to workers and products received back.'],
     stock:['Warehouse','Stock','What you hold in your warehouse, counted by stage.',`<button class="pri" data-act="newstock">+ Receive or adjust stock</button>`],
@@ -635,7 +656,7 @@ function render(){
     prod:['Production','Products','Tick variations, add sizes and colors, and PressOS builds every variant with its own code.',`<button data-act="newcat">+ Category</button><button class="pri" data-act="newprod">+ Add product</button>`],
     jobs:['Production','Jobs','Every order, with a printable production sheet for the print team.',`<button class="pri" data-act="newjob">+ New job</button>`],
     del:['Production','Deliveries','Track dispatches and tracking numbers.']}[S.view];
-  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,grn:grnView,mark:markView,leave:leaveView}[S.view]();
+  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,grn:grnView}[S.view]();
   const y0=window.scrollY||0,nv0=document.querySelector('.navs'),ns0=nv0?nv0.scrollTop:0;
   el.innerHTML=`<div class="shell"><aside><div class="brand"><i class="logo">${ic('print')}</i><b>PressOS</b><span class="tag">Manager</span></div>
   <div class="navs">${nav.map(([g,items])=>`<div class="grp">${g}</div>${items.map(([k,l,i])=>`<button class="ni ${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('')}`).join('')}</div>
@@ -955,7 +976,7 @@ document.addEventListener('click',e=>{
   if(!b){if(S.menu){S.menu=null;render();}return;}
   const {act,id,v,s}=b.dataset;
   if(act!=='menu'&&S.menu){S.menu=null;render();}
-  if(act==='nav'){S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';render();window.scrollTo(0,0);}
+  if(act==='nav'){S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';render();window.scrollTo(0,0);}
   else if(act==='out'){signOut(auth);}
   else if(act==='att'){const k=S.date+'_'+id;if((S.att[k]||S.attHist[k])===s){save(deleteDoc(doc(db,'attendance',k)));delete S.att[k];delete S.attHist[k];}else{save(setDoc(doc(db,'attendance',k),{date:S.date,empId:id,status:s}));S.att[k]=s;S.attHist[k]=s;}render();}
   else if(act==='delemp'){if(confirm('Delete this employee?'))save(deleteDoc(doc(db,'employees',id)));}
@@ -1008,16 +1029,17 @@ document.addEventListener('click',e=>{
   else if(act==='grncancel'){const g=S.grns.find(x=>x.id===id);if(g&&confirm('Cancel '+g.no+'? This takes its quantities back out of stock.')){(g.lines||[]).forEach(l=>{const q=+l.received||0;if(q>0)moveStock(l.item,l.stage,-q,'Cancelled '+g.no,g.ref||g.no);});save(updateDoc(doc(db,'grns',id),{status:'Cancelled'}));}}
   else if(act==='gdel'){const g=S.grns.find(x=>x.id===id);if(g&&confirm('Delete '+g.no+'?')){save(deleteDoc(doc(db,'grns',id)));save(deleteDoc(doc(db,'grn_imgs',id)));S.gview=null;}}
   else if(act==='zoomgrn'){const im=S.gimgs[S.gview];if(im){S.zoom=im;render();}}
-  else if(act==='dprev'){S.date=shiftD(S.date,-1);render();}
-  else if(act==='dnext'){S.date=shiftD(S.date,1);render();}
-  else if(act==='dtoday'){S.date=today();render();}
-  else if(act==='allpresent'){if(!isWk(S.date)){S.emp.filter(e=>!stAt(e.id,S.date)).forEach(e=>{const k=S.date+'_'+e.id;save(setDoc(doc(db,'attendance',k),{date:S.date,empId:e.id,status:'present'}));S.att[k]='present';S.attHist[k]='present';});render();}}
-  else if(act==='aopen'){S.aeid=id;loadAttEmp(id);render();window.scrollTo(0,0);}
+  else if(act==='dprev'){S.date=shiftD(S.date,-1);S.amonth=S.date.slice(0,7);render();}
+  else if(act==='dnext'){S.date=shiftD(S.date,1);S.amonth=S.date.slice(0,7);render();}
+  else if(act==='dtoday'){S.date=today();S.amonth=S.date.slice(0,7);render();}
+  else if(act==='allpresent'){{S.emp.filter(e=>works(e,S.date)&&!stAt(e.id,S.date)).forEach(e=>{const k=S.date+'_'+e.id;save(setDoc(doc(db,'attendance',k),{date:S.date,empId:e.id,status:'present'}));S.att[k]='present';S.attHist[k]='present';});render();}}
+  else if(act==='aopen'){S.aeid=id;S.lopen=false;S.lvf={};loadAttEmp(id);render();const pn=document.getElementById('apanel');if(pn&&window.innerWidth<=820)pn.scrollIntoView({behavior:'smooth'});}
   else if(act==='aback'){S.aeid='';render();}
   else if(act==='mprev'){S.amonth=shiftM(S.amonth,-1);render();}
   else if(act==='mnext'){S.amonth=shiftM(S.amonth,1);render();}
   else if(act==='amonth'){S.amonth=id;render();window.scrollTo(0,0);}
-  else if(act==='addleavefor'){S.view='leave';S.lemp=S.aeid;render();window.scrollTo(0,0);}
+  else if(act==='addleave'){S.lopen=!S.lopen;S.lvf={};render();const pn=document.getElementById('apanel');if(pn&&window.innerWidth<=820)pn.scrollIntoView({behavior:'smooth'});}
+  else if(act==='llen'){S.llen=id;render();}
   else if(act==='lvstat'){S.lvstat=id;render();}
   else if(act==='ldel'){if(confirm('Delete this leave record?'))save(deleteDoc(doc(db,'leaves',id)));}
   else if(act==='newemp'){S.view='emp';S.eform={id:''};render();window.scrollTo(0,0);}
@@ -1051,7 +1073,8 @@ document.addEventListener('click',e=>{
 
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='attdate'&&t.value){S.date=t.value;render();}
+  if(t.id==='attdate'&&t.value){S.date=t.value;S.amonth=t.value.slice(0,7);render();}
+  else if(t.id==='aemp'){S.aeid=t.value;S.lopen=false;S.lvf={};loadAttEmp(t.value);render();}
   else if(t.id==='lvemp'){S.lvemp=t.value;render();}
   else if(t.id==='lvtype'){S.lvtype=t.value;render();}
   else if(t.form&&t.form.dataset&&t.form.dataset.form==='leave'){lprev(t.form);}
@@ -1110,17 +1133,27 @@ document.addEventListener('submit',async e=>{
     return;
   }
   if(kind==='leave'){
-    const half=!!d.half,days=workDays(d.from,d.to,half);
-    if(!d.empId){S.err='Choose an employee.';render();return;}
-    if(d.to<d.from){S.err='The end date is before the start date.';render();return;}
-    if(!days){S.err='Those dates are all weekend days, so there are no leave days to record.';render();return;}
-    const e=S.emp.find(x=>x.id===d.empId),left=leftOf(e,d.type,d.from.slice(0,4));
+    const len=S.llen,e=empById(d.empId),from=d.from,to=len==='full'?d.to:d.from,err=m=>{S.err=m;render();window.scrollTo(0,0);};
+    if(!e)return err('Choose an employee.');
+    if(!from||!to||to<from)return err('The end date is before the start date.');
+    let days=0,hours=0;
+    if(len==='short'){
+      hours=hoursBetween(d.t1,d.t2);
+      if(!hours)return err('Enter the start and end time of the short leave.');
+      if(!works(e,from))return err('That is a day off for '+e.name+'. Tick the day under Works on for this employee if they work it.');
+      days=hours/DAYH;
+    }else{
+      days=workDays(e,from,to,len);
+      if(!days)return err('Those dates are all days off for '+e.name+', so there are no leave days to record. Tick the day under Works on for this employee if they work it.');
+    }
+    days=+days.toFixed(2);
+    const left=leftOf(e,d.type,from.slice(0,4));
     if(left!==null&&days>left&&!confirm('This is more than the '+num(left)+' '+d.type.toLowerCase()+' days left. Save anyway?'))return;
-    save(addDoc(collection(db,'leaves'),{empId:d.empId,type:d.type,from:d.from,to:d.to,half,reason:d.reason||'',days,created:Date.now()}));
-    S.lemp='';S.err='';render();return;
+    save(addDoc(collection(db,'leaves'),{empId:d.empId,type:d.type,from,to,len,half:len==='half',t1:len==='short'?d.t1:'',t2:len==='short'?d.t2:'',hours:len==='short'?+hours.toFixed(2):0,reason:d.reason||'',days,created:Date.now()}));
+    S.lopen=false;S.lvf={};S.err='';render();return;
   }
   if(kind==='employee'){
-    const base={name:(d.name||'').trim(),phone:d.phone||'',role:d.role||'',rate:d.rate||'',join:d.join||'',al:d.al||'',sl:d.sl||'',cl:d.cl||''};
+    const base={name:(d.name||'').trim(),phone:d.phone||'',role:d.role||'',rate:d.rate||'',join:d.join||'',al:d.al||'',sl:d.sl||'',cl:d.cl||'',wd:[1,2,3,4,5,6,0].filter(n=>d['wd'+n]).join('')||'12345'};
     try{
       const pad=n=>'EMP-'+String(n).padStart(4,'0');
       if(f.dataset.id){const e=S.emp.find(x=>x.id===f.dataset.id);if(e&&!e.no)base.no=pad(await nextNo('emp'));save(setDoc(doc(db,'employees',f.dataset.id),base,{merge:true}));}
