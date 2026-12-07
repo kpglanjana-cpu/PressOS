@@ -240,6 +240,20 @@ main{padding:26px 30px 40px}
 @media (max-width:820px){.attgrid{grid-template-columns:1fr}}
 .between{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .okc{color:var(--ok)}
+.pbar{height:4px;background:var(--bg);border-radius:2px;margin-top:4px}
+.pbar i{display:block;height:4px;background:var(--acc);border-radius:2px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:10px;overflow-x:auto;align-items:start}
+.bcol{background:var(--bg);border-radius:12px;padding:10px;min-height:80px}
+.bcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-bottom:8px}
+.bars{display:flex;align-items:flex-end;gap:12px;height:96px;border-bottom:1px solid var(--line);padding:0 6px}
+.bars.lbl{height:auto;border:0;padding-top:4px}
+.bars.lbl span{flex:1;text-align:center;font-size:11px}
+.bar1{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar1 i{display:block;width:100%;background:var(--acc);border-radius:4px 4px 0 0;min-height:2px}
+.wb-box{border:1px solid #111;border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.6}
+.wb-to{border:2px solid #111}
+.wb-stick{border:2px dashed #777;border-radius:4px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#666;font-size:12px}
+@media print{.noprint{display:none!important}}
 </style>
 </head>
 <body>
@@ -264,7 +278,7 @@ const db=initializeFirestore(fb,{localCache:persistentLocalCache()});
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATUS=[['present','Present'],['late','Late'],['half','Half day'],['leave','Leave'],['absent','Absent']];
-const S={user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,partners:[],bills:[],payments:[],pid:'',pform:null,bform:null,payform:null,pfilter:'',ptype:'',leaves:[],lopen:false,llen:'full',lvf:{},attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
+const S={user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,otype:'',ophase:'',ocust:'',odue:'',oview:'list',waybill:null,biz:{},bizform:false,partners:[],bills:[],payments:[],pid:'',pform:null,bform:null,payform:null,pfilter:'',ptype:'',leaves:[],lopen:false,llen:'full',lvf:{},attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
 let unsubs=[];
 
 const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d;};
@@ -274,6 +288,7 @@ function listen(){
   const rows=x=>x.docs.map(d=>({id:d.id,...d.data()}));
   const C=n=>collection(db,n);
   const merged=(name,qs,set)=>{const m=qs.map(()=>[]);qs.forEach((q,i)=>unsubs.push(onSnapshot(q,x=>{m[i]=rows(x);const u=new Map();m.flat().forEach(r=>u.set(r.id,r));set([...u.values()]);render();},fail(name))));};
+  unsubs.push(onSnapshot(doc(db,'settings','business'),x=>{S.biz=x.exists()?x.data():{};render();},fail('settings')));
   merged('employees',[C('employees')],r=>{S.emp=r.sort((a,b)=>a.name.localeCompare(b.name));});
   merged('workers',[C('workers')],r=>{S.wrk=r.sort((a,b)=>a.name.localeCompare(b.name));});
   merged('categories',[C('categories')],r=>{S.cats=r.sort((a,b)=>a.name.localeCompare(b.name));});
@@ -288,7 +303,7 @@ function listen(){
   merged('moves',[query(C('moves'),where('created','>=',daysAgo(30).getTime()))],r=>{S.moves=r;});
   merged('attendance',[query(C('attendance'),where('date','>=',ymd(daysAgo(60))))],r=>{S.att={};r.forEach(x=>{S.att[x.id]=x.status;});});
   merged('ledger',[query(C('ledger'),where('created','>=',daysAgo(90).getTime())),query(C('ledger'),where('done','==',false))],r=>{S.txn=r.sort((a,b)=>(b.created||0)-(a.created||0));});
-  merged('jobs',[query(C('jobs'),where('created','>=',daysAgo(180).getTime())),query(C('jobs'),where('status','in',['New','In production','Ready']))],r=>{S.jobs=r.sort((a,b)=>(b.created||0)-(a.created||0));});
+  merged('jobs',[query(C('jobs'),where('created','>=',daysAgo(180).getTime())),query(C('jobs'),where('status','!=','Delivered'))],r=>{S.jobs=r.sort((a,b)=>(b.created||0)-(a.created||0));});
   merged('deliveries',[query(C('deliveries'),where('created','>=',daysAgo(90).getTime())),query(C('deliveries'),where('status','in',['Dispatched','In transit']))],r=>{S.del=r.sort((a,b)=>(b.created||0)-(a.created||0));});
 }
 onAuthStateChanged(auth,u=>{
@@ -738,6 +753,84 @@ function partnersView(){
   return `<div class="split ${(S.pid||S.pform)?'has':''}">${left}<div class="pane">${right}</div></div>`;
 }
 
+const PIPE={
+ 'Screen printing':['New','Artwork in progress','Artwork confirmed','Tracing in progress','Screen ready','In production','Ready','Delivered'],
+ 'Offset printing':['New','Artwork in progress','Artwork confirmed','Plate in progress','Plate confirmed','In production','Customer confirmed','Printing finished','Sent to laminating','Lamination ready','Sent to foiling','Foiling ready','Sent to die cutting','Die cutting ready','Received in warehouse','In pasting','Ready','Delivered']};
+const OPTK={'Sent to laminating':'lam','Lamination ready':'lam','Sent to foiling':'foil','Foiling ready':'foil','Sent to die cutting':'die','Die cutting ready':'die','In pasting':'paste'};
+const EXTRAS=[['lam','Laminating'],['foil','Foiling'],['die','Die cutting'],['paste','Pasting']];
+const PHASES=['Artwork','Screens and plates','Printing','Finishing','Ready'];
+const PHASE_OF={'New':'Artwork','Artwork in progress':'Artwork','Artwork confirmed':'Artwork','Tracing in progress':'Screens and plates','Screen ready':'Screens and plates','Plate in progress':'Screens and plates','Plate confirmed':'Screens and plates','In production':'Printing','Customer confirmed':'Printing','Printing finished':'Printing','Sent to laminating':'Finishing','Lamination ready':'Finishing','Sent to foiling':'Finishing','Foiling ready':'Finishing','Sent to die cutting':'Finishing','Die cutting ready':'Finishing','Received in warehouse':'Finishing','In pasting':'Finishing','Ready':'Ready','Delivered':'Delivered'};
+const pipeOf=j=>{const b=PIPE[j.ptype]||PIPE['Screen printing'],ex=j.extras||[];return b.filter(s=>!OPTK[s]||ex.includes(OPTK[s]));};
+const stageOf=j=>j.status||'New';
+const phaseOf=s=>PHASE_OF[s]||'Artwork';
+const isOpen=j=>stageOf(j)!=='Delivered';
+const dueDays=j=>j.due?Math.round((new Date(j.due+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5):null;
+const nextOf=j=>{const p=pipeOf(j),i=p.indexOf(stageOf(j));return i>=0&&i<p.length-1?p[i+1]:null;};
+function setStage(j,s){const u={status:s,hist:[...(j.hist||[]),{s,at:Date.now()}]};if(s==='Delivered')u.deliveredAt=Date.now();save(updateDoc(doc(db,'jobs',j.id),u));}
+function duePill(j){
+  const n=dueDays(j);if(n===null)return '<span class="sub">—</span>';
+  if(!isOpen(j))return `<span class="pill">${fmtD(j.due)}</span>`;
+  if(n<0)return `<span class="pill bad">${-n} day${n===-1?'':'s'} late</span>`;
+  if(n===0)return '<span class="pill warn">today</span>';
+  if(n===1)return '<span class="pill warn">tomorrow</span>';
+  if(n<=3)return `<span class="pill warn">in ${n} days</span>`;
+  return n<7?`<span class="pill">in ${n} days</span>`:`<span class="pill">${fmtD(j.due)}</span>`;
+}
+const typeShort=j=>j.ptype==='Offset printing'?'Offset':'Screen';
+function ordRow(j){
+  const p=pipeOf(j),st=stageOf(j),i=p.indexOf(st)+1,nx=nextOf(j);
+  return `<tr><td><b class="code">${esc(j.no)}</b></td><td class="ell">${esc(j.customer)} <span class="sub">· ${esc(j.code||j.product||'')}${j.qty?' · '+esc(j.qty):''}</span><br><span class="pill ${j.ptype==='Offset printing'?'warn':''}">${typeShort(j)}</span></td><td>${duePill(j)}</td><td><select class="osel" data-id="${j.id}">${p.map(x=>opt(x,st)).join('')}</select><div class="pbar"><i style="width:${p.length?Math.round(i/p.length*100):0}%"></i></div><div class="sub" style="font-size:11px">${i} of ${p.length}</div></td><td class="r">${nx?`<button class="sm ${nx==='Delivered'?'pri':''}" data-act="onext" data-id="${j.id}">→ ${esc(nx)}</button>`:''}${st==='Ready'?` <button class="sm" data-act="waybill" data-id="${j.id}">Waybill</button>`:''}</td></tr>`;
+}
+function ordCard(j){
+  const nx=nextOf(j);
+  return `<div class="bcard"><div class="between"><b class="code">${esc(j.no)}</b>${duePill(j)}</div><div><b>${esc(j.customer)}</b></div><div class="sub">${esc(j.code||j.product||'')}${j.qty?' · '+esc(j.qty):''} · ${typeShort(j)}</div><div class="sub">${esc(stageOf(j))}</div>${nx?`<button class="sm" data-act="onext" data-id="${j.id}" style="margin-top:6px">→ ${esc(nx)}</button>`:''}</div>`;
+}
+function ordersView(){
+  const q=S.q.toLowerCase(),open=S.jobs.filter(isOpen);
+  const dn=j=>dueDays(j);
+  const overdue=open.filter(j=>dn(j)!==null&&dn(j)<0),soon=open.filter(j=>dn(j)!==null&&dn(j)>=0&&dn(j)<=3),ready=open.filter(j=>stageOf(j)==='Ready');
+  const fit=j=>(!S.ocust||j.customer===S.ocust)&&(!q||[j.no,j.customer,j.product,j.code].some(x=>(x||'').toLowerCase().includes(q)))&&(!S.odue||(S.odue==='late'?(dn(j)!==null&&dn(j)<0):(dn(j)!==null&&dn(j)>=0&&dn(j)<=6)));
+  const pool=S.jobs.filter(fit);
+  const tcnt=t=>pool.filter(j=>isOpen(j)&&(!t||j.ptype===t)).length;
+  const base=pool.filter(j=>!S.otype||j.ptype===S.otype);
+  const pcnt=ph=>base.filter(j=>ph==='Delivered'?!isOpen(j):(isOpen(j)&&(!ph||phaseOf(stageOf(j))===ph))).length;
+  let rows=base.filter(j=>S.ophase==='Delivered'?!isOpen(j):(isOpen(j)&&(!S.ophase||phaseOf(stageOf(j))===S.ophase)));
+  rows.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.no||'').localeCompare(b.no||''));
+  const custs=[...new Set(S.jobs.map(j=>j.customer).filter(Boolean))].sort();
+  const tchip=(k,l)=>`<button class="chipf ${S.otype===k?'on':''}" data-act="otype" data-id="${esc(k)}">${l} ${tcnt(k)}</button>`;
+  const pchip=(k,l)=>`<button class="chipf ${S.ophase===k?'on':''}" data-act="ophase" data-id="${esc(k)}">${l} ${pcnt(k)}</button>`;
+  // analytics
+  const wk=[['Overdue',j=>dn(j)<0],['This week',j=>dn(j)>=0&&dn(j)<=6],['Next week',j=>dn(j)>=7&&dn(j)<=13],['Week 3',j=>dn(j)>=14&&dn(j)<=20],['Week 4',j=>dn(j)>=21&&dn(j)<=27]].map(([l,f])=>{const rs=open.filter(j=>dn(j)!==null&&f(j));return {l,n:rs.length,pcs:rs.reduce((a,j)=>a+(+j.qty||0),0)};});
+  const mx=Math.max(1,...wk.map(x=>x.n));
+  const cut=Date.now()-90*864e5,dl=S.jobs.filter(j=>j.deliveredAt&&j.deliveredAt>=cut),withDue=dl.filter(j=>j.due);
+  const onT=withDue.length?Math.round(withDue.filter(j=>ymd(new Date(j.deliveredAt))<=j.due).length/withDue.length*100):null;
+  const avgT=dl.length?dl.reduce((a,j)=>a+(j.deliveredAt-(j.created||j.deliveredAt))/864e5,0)/dl.length:null;
+  const risk=open.filter(j=>{const n=dn(j),p=pipeOf(j),i=p.indexOf(stageOf(j))+1;return n!==null&&n>=0&&n<=3&&stageOf(j)!=='Ready'&&p.length&&i/p.length<0.5;}).sort((a,b)=>dn(a)-dn(b)).slice(0,5);
+  const board=PHASES.map(ph=>{const cs=rows.filter(j=>phaseOf(stageOf(j))===ph);return `<div class="bcol"><div class="between" style="margin-bottom:8px"><b>${ph}</b><span class="sub">${cs.length}</span></div>${cs.map(ordCard).join('')||'<div class="sub">Nothing here</div>'}</div>`;}).join('');
+  return `<div class="grid4"><div class="stat"><span>Open orders</span><b>${open.length}</b></div><div class="stat tc-b"><span>Overdue</span><b>${overdue.length}</b></div><div class="stat tc-w"><span>Due in 3 days</span><b>${soon.length}</b></div><div class="stat tc-p"><span>Ready to ship</span><b>${ready.length}</b></div></div>
+  <div class="card"><h2><span>Orders <span class="sub">· ${rows.length}</span></span><span class="seg"><button class="${S.oview==='list'?'on':''}" data-act="oview" data-id="list">List</button><button class="${S.oview==='board'?'on':''}" data-act="oview" data-id="board">Board</button></span></h2>
+  <div class="filters"><input id="q" placeholder="Search job, customer, product" value="${esc(S.q)}"><select id="ocust"><option value="">All customers</option>${custs.map(c=>opt(c,S.ocust)).join('')}</select><select id="odue"><option value="">Any due date</option><option value="late" ${S.odue==='late'?'selected':''}>Overdue</option><option value="week" ${S.odue==='week'?'selected':''}>This week</option></select></div>
+  <div class="chips2">${tchip('','All types')}${tchip('Screen printing','Screen printing')}${tchip('Offset printing','Offset printing')}</div>
+  <div class="chips2">${pchip('','Any phase')}${PHASES.map(p=>pchip(p,p)).join('')}${pchip('Delivered','Delivered')}</div>
+  ${rows.length?(S.oview==='board'?`<div class="board">${board}</div>`:`<table class="tbl"><colgroup><col style="width:84px"><col><col style="width:92px"><col style="width:176px"><col style="width:190px"></colgroup><thead><tr><th>Job</th><th>Customer and product</th><th>Due</th><th>Stage</th><th></th></tr></thead><tbody>${rows.map(ordRow).join('')}</tbody></table>`):'<div class="empty">No orders match. Create jobs on the Jobs page and they appear here.</div>'}</div>
+  <div class="two"><div class="card"><h2><span>Workload ahead <span class="sub">· orders due</span></span></h2><div class="bars">${wk.map(x=>`<div class="bar1"><span class="sub">${x.n}</span><i style="height:${Math.round(x.n/mx*100)}%;${x.l==='Overdue'?'background:var(--bad)':''}"></i></div>`).join('')}</div><div class="bars lbl">${wk.map(x=>`<span class="sub">${x.l}</span>`).join('')}</div><div class="sub" style="margin-top:8px">Pieces due: ${wk.slice(1).map(x=>x.l+' '+money(x.pcs)).slice(0,2).join(' · ')}</div></div>
+  <div class="card"><h2><span>How you're doing <span class="sub">· last 90 days</span></span></h2><div class="grid2"><div class="stat"><span>Delivered on time</span><b>${onT===null?'—':onT+'%'}</b></div><div class="stat"><span>Average turnaround</span><b>${avgT===null?'—':(+avgT.toFixed(1))+' days'}</b></div></div>${dl.length?'':'<div class="sub" style="margin-top:8px">These fill in once orders are marked Delivered.</div>'}<div class="sub" style="margin:12px 0 4px"><b>At risk</b> · due within 3 days and less than half way</div>${risk.length?risk.map(j=>`<div class="row"><span><b>${esc(j.no)}</b> <span class="sub">${esc(j.customer)}</span></span><span>${duePill(j)} <span class="pill warn">${esc(stageOf(j))}</span></span></div>`).join(''):'<div class="sub">Nothing at risk right now.</div>'}</div></div>`;
+}
+function waybillView(){
+  const j=S.jobs.find(x=>x.id===S.waybill);if(!j){S.waybill=null;return '';}
+  const b=S.biz||{},desc=[j.product,j.size,j.color,j.gsm?j.gsm+' gsm':''].filter(Boolean).join(', ');
+  const dt=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  const lines=(t)=>String(t||'').split('\n').map(esc).join('<br>');
+  return `<div class="sheetwrap"><div class="noprint bar" style="flex-wrap:wrap"><button data-act="closewaybill">Back</button><button class="pri" data-act="print">Print waybill</button><button data-act="bizedit">Our details</button></div>
+  ${(S.bizform||!b.name)?`<div class="noprint card"><h2><span>Our details</span></h2>${b.name?'':'<div class="sub" style="margin-bottom:8px">Add your business name, address, and phone. They print on every waybill.</div>'}<form class="form" data-form="biz"><div><label>Business name</label><input name="name" value="${esc(b.name||'')}" required></div><div><label>Address</label><input name="addr" value="${esc(b.addr||'')}"></div><div><label>Phone</label><input name="phone" value="${esc(b.phone||'')}"></div><div><button class="pri">Save</button></div></form></div>`:''}
+  <div class="noprint card" style="padding:12px 16px"><div class="form"><div><label>Packages</label><input data-wb="packs" type="number" min="1" value="${esc(j.packs||'')}"></div><div><label>Courier</label><input data-wb="courier" value="${esc(j.courier||'')}" placeholder="PickMe"></div><div><label>Handling note</label><input data-wb="hnote" value="${esc(j.hnote||'')}"></div><div><label>Tracking number</label><input data-wb="tracking" value="${esc(j.tracking||'')}"></div><div><button class="sm pri" data-act="wbtrack" ${j.trackAdded?'disabled':''}>${j.trackAdded?'Added to Deliveries':'Add to Deliveries'}</button></div></div></div>
+  <div class="sheet"><div class="shead"><div><div class="sub2">DELIVERY NOTE · WAYBILL</div><div class="sno">${esc(j.no)}</div></div><div class="smeta"><div>Date: ${dt}</div><div>Courier: ${esc(j.courier||'')||'________'}</div><div>Packages: ${esc(j.packs||'')||'____'}</div></div></div>
+  <div class="cols" style="margin-top:14px"><div class="wb-box"><div class="sub2">FROM (SENDER)</div><div style="font-size:15px;font-weight:700">${esc(b.name||'')}</div><div>${lines(b.addr)}</div><div>${b.phone?'Phone: '+esc(b.phone):''}</div></div>
+  <div class="wb-box wb-to"><div class="sub2">TO (CUSTOMER)</div><div style="font-size:16px;font-weight:700">${esc(j.customer||'')}</div><div>${lines(j.addr)}</div><div>${j.ph1?'Phone 1: '+esc(j.ph1):''}</div><div>${j.ph2?'Phone 2: '+esc(j.ph2):''}</div></div></div>
+  <div style="margin-top:14px"><div class="sub2">CONTENTS</div><table class="kv"><thead><tr><td><b>Item</b></td><td><b>Code</b></td><td style="text-align:right"><b>Quantity</b></td></tr></thead><tbody><tr><td>${esc(desc)}</td><td>${esc(j.code||'')}</td><td style="text-align:right">${j.qty?esc(j.qty)+' pcs':''}</td></tr></tbody></table>${j.hnote?`<div style="margin-top:8px"><span class="sub2">Handling note:</span> ${esc(j.hnote)}</div>`:''}</div>
+  <div class="cols" style="margin-top:18px;align-items:end"><div style="line-height:2.2">Sender signature: ______________________<br>Received by: ________________ Date: ________</div><div class="wb-stick"><div>Tracking barcode sticker</div><div style="font-size:11px">stick here · about 70 x 30 mm</div></div></div></div></div>`;
+}
+
 const ICONS={
 print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',
 dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -748,6 +841,7 @@ warn:'<path d="M12 4 2.5 20h19L12 4zM12 10v4M12 17h.01"/>',
 clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
 store:'<path d="M4 9h16l-1-5H5zM5 9v11h14V9M9 20v-6h6v6"/>',
+list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
 out:'<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',
 job:'<path d="M7 3h8l4 4v14H7zM14 3v5h5M10 13h6M10 17h6"/>',
 truck:'<path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
@@ -760,20 +854,22 @@ function render(){
   const el=document.getElementById('app');
   if(!S.user){el.innerHTML='<div class="loginwrap">'+loginView()+'</div>';return;}
   if(S.sheet){const h=sheetView();if(h){el.innerHTML=h;return;}}
-  const nav=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['grn','GRNs','dl'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]]];
+  if(S.waybill){const h=waybillView();if(h){el.innerHTML=h;return;}}
+  const nav=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['grn','GRNs','dl'],['orders','Orders','list'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]]];
   const H={
     home:['Shop control · all-in-one','Overview','Live overview of your people, materials, and returns.',`<button class="pri" data-act="nav" data-v="emp">+ Add employee</button><button data-act="nav" data-v="att">Mark attendance</button>`],
     emp:['People','Employees','Everyone who works in your shop.',`<button class="pri" data-act="newemp">+ Add employee</button>`],
     att:['People','Attendance','Mark the day, check anyone\'s month, and record leave, all in one place.'],
     wrk:['Production','Outside workers','Profiles, ID cards, and the materials each worker holds.',`<button class="pri" data-act="newwrk">+ Add worker</button>`],
+    orders:['Production','Orders','Track every order from artwork to delivery. Change stages and see what is late.'],
     partners:['Production','Partners','Suppliers and outsource companies, with what you owe each.',`<button class="pri" data-act="pnew">+ Add partner</button>`],
     ledger:['Production','Issue and receive','Record materials issued to workers and products received back.'],
     stock:['Warehouse','Stock','What you hold in your warehouse, counted by stage.',`<button class="pri" data-act="newstock">+ Receive or adjust stock</button>`],
     grn:['Warehouse','Goods received','Every delivery into your warehouse, with its GRN number.',`<button class="pri" data-act="newgrn">+ New GRN</button>`],
     prod:['Production','Products','Tick variations, add sizes and colors, and PressOS builds every variant with its own code.',`<button data-act="newcat">+ Category</button><button class="pri" data-act="newprod">+ Add product</button>`],
-    jobs:['Production','Jobs','Every order, with a printable production sheet for the print team.',`<button class="pri" data-act="newjob">+ New job</button>`],
+    jobs:['Production','Jobs','Enter each job here. Print its production sheet and its courier waybill.',`<button class="pri" data-act="newjob">+ New job</button>`],
     del:['Production','Deliveries','Track dispatches and tracking numbers.']}[S.view];
-  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,grn:grnView,partners:partnersView}[S.view]();
+  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,grn:grnView,partners:partnersView,orders:ordersView}[S.view]();
   const y0=window.scrollY||0,nv0=document.querySelector('.navs'),ns0=nv0?nv0.scrollTop:0;
   el.innerHTML=`<div class="shell"><aside><div class="brand"><i class="logo">${ic('print')}</i><b>PressOS</b><span class="tag">Manager</span></div>
   <div class="navs">${nav.map(([g,items])=>`<div class="grp">${g}</div>${items.map(([k,l,i])=>`<button class="ni ${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('')}`).join('')}</div>
@@ -787,7 +883,7 @@ function render(){
 const opt=(x,v)=>`<option ${x===v?'selected':''}>${esc(x)}</option>`;
 const JS=['New','In production','Ready','Delivered'];
 const DS=['Dispatched','In transit','Delivered','Returned'];
-const JOBF=[['code','Product code (type to auto-fill)','text',0,0,0,'dl-stock'],['ptype','Printing type','sel',['Screen printing','Offset printing']],['route','Route','sel',['Full outsourced (print, laminate, die cut)','Blank die-cut','Own screen print','Print on stock pasted bags']],['customer','Customer','text',0,1],['cat','Category','cat'],['product','Product','text',0,1,0,'dl-product'],['size','Size','text',0,0,0,'dl-size'],['color','Color','text',0,0,0,'dl-color'],['gsm','GSM (optional)','text',0,0,0,'dl-gsm'],['qty','Quantity','number'],['material','Material or paper','text'],['sides','Sides','sel',['Single sided','Double sided']],['finishing','Finishing','text'],['due','Due date','date'],['assignee','Assigned to','assign'],
+const JOBF=[['code','Product code (type to auto-fill)','text',0,0,0,'dl-stock'],['ptype','Order type','sel',['Screen printing','Offset printing']],['customer','Customer','text',0,1],['cat','Category','cat'],['product','Product','text',0,1,0,'dl-product'],['size','Size','text',0,0,0,'dl-size'],['color','Color','text',0,0,0,'dl-color'],['gsm','GSM (optional)','text',0,0,0,'dl-gsm'],['qty','Quantity','number'],['material','Material or paper','text'],['sides','Sides','sel',['Single sided','Double sided']],['finishing','Finishing','text'],['due','Due date','date'],['assignee','Assigned to','assign'],['addr','Customer delivery address','area'],['ph1','Customer phone 1','text'],['ph2','Customer phone 2','text'],['packs','Packages','number'],['hnote','Handling note','text'],
 ['pos','Print position','text',0,0,'screen'],['psize','Print size','text',0,0,'screen'],['sizes','Sizes breakdown','text',0,0,'screen'],['ink','Ink type','text',0,0,'screen'],['mesh','Mesh count','text',0,0,'screen'],['cure','Cure','text',0,0,'screen'],
 ['sheet','Press sheet size','text',0,0,'offset'],['ups','Ups per sheet','text',0,0,'offset'],['sheets','Sheets to run (with waste)','text',0,0,'offset'],['plates','Plates and color order','text',0,0,'offset'],
 ['colors','Printing colors, one per line: name | code | optional #hex','area'],['notes','Special instructions','area'],['art','Artwork image (JPG or PNG)','file']];
@@ -805,7 +901,7 @@ function fld([n,l,t,o,req,g,ls],v){
   return `<div class="${t==='area'||t==='file'?'full':''}${g?' g-'+g:''}"><label>${l}</label>${i}</div>`;
 }
 function jobForm(j){
-  return `<form class="form" data-form="job" data-t="${esc(j.ptype||'Screen printing')}" ${j.id?`data-id="${j.id}"`:''}>${JOBF.map(f=>fld(f,j[f[0]])).join('')}<datalist id="dl-product"></datalist><datalist id="dl-size"></datalist><datalist id="dl-color"></datalist><datalist id="dl-gsm"></datalist><div class="full"><button class="pri">${j.id?'Save job':'Create job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form>`;
+  return `<form class="form" data-form="job" data-t="${esc(j.ptype||'Screen printing')}" ${j.id?`data-id="${j.id}"`:''}>${JOBF.map(f=>fld(f,j[f[0]])).join('')}<div class="full g-offset"><label>Steps this order needs (offset only)</label><div class="opts">${EXTRAS.map(([k,l])=>`<label class="chk" style="margin:0"><input type="checkbox" name="x_${k}" ${(j.extras||[]).includes(k)?'checked':''}> ${l}</label>`).join('')}</div></div><datalist id="dl-product"></datalist><datalist id="dl-size"></datalist><datalist id="dl-color"></datalist><datalist id="dl-gsm"></datalist><div class="full"><button class="pri">${j.id?'Save job':'Create job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form>`;
 }
 function jobsView(){
   if(S.jobView)return jobDetail();
@@ -814,7 +910,7 @@ function jobsView(){
   const form=(S.jobForm||ej)?`<div class="card"><h2><span>${ej?'Edit '+esc(ej.no):'New job'}</span></h2>${jobForm(ej||{})}</div>`:'';
   const list=[...S.jobs].sort((a,b)=>(a.status==='Delivered')-(b.status==='Delivered')||(a.due||'9').localeCompare(b.due||'9'));
   return form+`<div class="card"><h2><span>Jobs (${list.length})</span></h2>
-  ${list.length?list.map(j=>`<div class="row"><div><b>${esc(j.no)}</b> · ${esc(j.customer)}<div class="sub">${j.code?'<b>'+esc(j.code)+'</b> · ':''}${j.cat?esc(j.cat)+' · ':''}${esc(j.product)}${j.size?' · '+esc(j.size):''}${j.color?' · '+esc(j.color):''}${j.qty?' · '+esc(j.qty)+' pcs':''} · ${esc(j.ptype)}${j.assignee?' · '+esc(j.assignee):''}</div></div><div class="opts">${j.due?`<span class="pill ${j.status!=='Delivered'&&j.due<t?'bad':''}">Due ${esc(j.due)}</span>`:''}<select class="jsel" data-id="${j.id}">${JS.map(x=>opt(x,j.status)).join('')}</select><button class="sm" data-act="jobview" data-id="${j.id}">Route and stock</button><button class="sm" data-act="sheet" data-id="${j.id}">Production sheet</button><button class="sm" data-act="editjob" data-id="${j.id}">Edit</button><button class="sm del" data-act="deljob" data-id="${j.id}">Delete</button></div></div>`).join(''):'<div class="empty">No jobs yet. Click New job to create the first one.</div>'}</div>`;
+  ${list.length?list.map(j=>`<div class="row"><div><b>${esc(j.no)}</b> · ${esc(j.customer)}<div class="sub">${j.code?'<b>'+esc(j.code)+'</b> · ':''}${j.cat?esc(j.cat)+' · ':''}${esc(j.product)}${j.size?' · '+esc(j.size):''}${j.color?' · '+esc(j.color):''}${j.qty?' · '+esc(j.qty)+' pcs':''} · ${esc(j.ptype)}${j.assignee?' · '+esc(j.assignee):''}</div></div><div class="opts">${j.due?`<span class="pill ${j.status!=='Delivered'&&j.due<t?'bad':''}">Due ${esc(j.due)}</span>`:''}<span class="pill ${stageOf(j)==='Delivered'?'ok':''}">${esc(stageOf(j))}</span><button class="sm" data-act="sheet" data-id="${j.id}">Production sheet</button><button class="sm" data-act="waybill" data-id="${j.id}">Waybill</button><button class="sm" data-act="editjob" data-id="${j.id}">Edit</button><button class="sm del" data-act="deljob" data-id="${j.id}">Delete</button></div></div>`).join(''):'<div class="empty">No jobs yet. Click New job to create the first one.</div>'}</div>`;
 }
 function delView(){
   const t=today(),q=S.q.toLowerCase();
@@ -845,7 +941,7 @@ function shrink(file,max){return new Promise((res,rej)=>{const im=new Image();im
 async function nextNo(k){return runTransaction(db,async t=>{const r=doc(db,'meta','counters');const sn=await t.get(r);const n=(sn.exists()?sn.data()[k]||0:0)+1;t.set(r,{[k]:n},{merge:true});return n;});}
 async function backup(){
   const out={};
-  for(const c of ['employees','workers','categories','products','variants','worker_ids','partners','bills','payments','leaves','grns','grn_imgs','stock','moves','attendance','ledger','jobs','deliveries']){const x=await getDocs(collection(db,c));out[c]=x.docs.map(d=>({id:d.id,...d.data()}));}
+  for(const c of ['employees','workers','categories','products','variants','worker_ids','settings','partners','bills','payments','leaves','grns','grn_imgs','stock','moves','attendance','ledger','jobs','deliveries']){const x=await getDocs(collection(db,c));out[c]=x.docs.map(d=>({id:d.id,...d.data()}));}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='pressos-backup-'+today()+'.json';a.click();
 }
 
@@ -1093,7 +1189,7 @@ document.addEventListener('click',e=>{
   if(!b){if(S.menu){S.menu=null;render();}return;}
   const {act,id,v,s}=b.dataset;
   if(act!=='menu'&&S.menu){S.menu=null;render();}
-  if(act==='nav'){S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.pid='';S.pform=null;S.bform=null;S.payform=null;S.pfilter='';S.ptype='';S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';render();window.scrollTo(0,0);}
+  if(act==='nav'){S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.pid='';S.pform=null;S.bform=null;S.payform=null;S.pfilter='';S.ptype='';S.waybill=null;S.bizform=false;S.otype='';S.ophase='';S.ocust='';S.odue='';S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';render();window.scrollTo(0,0);}
   else if(act==='out'){signOut(auth);}
   else if(act==='att'){const k=S.date+'_'+id;if((S.att[k]||S.attHist[k])===s){save(deleteDoc(doc(db,'attendance',k)));delete S.att[k];delete S.attHist[k];}else{save(setDoc(doc(db,'attendance',k),{date:S.date,empId:id,status:s}));S.att[k]=s;S.attHist[k]=s;}render();}
   else if(act==='delemp'){if(confirm('Delete this employee?'))save(deleteDoc(doc(db,'employees',id)));}
@@ -1183,6 +1279,14 @@ document.addEventListener('click',e=>{
   else if(act==='pgrn'){S.view='grn';S.gview=id;S.gf=null;loadGimg(id);render();window.scrollTo(0,0);}
   else if(act==='pjob'){S.view='jobs';S.jobView=id;render();window.scrollTo(0,0);}
   else if(act==='stepbill'){const j=S.jobs.find(x=>x.id===id),st=j&&(j.chain||[])[+b.dataset.i],pp=st&&S.partners.find(x=>sameName(x.name,st.company));if(j&&st&&pp){save(addDoc(collection(db,'bills'),{partnerId:pp.id,no:'',date:today(),due:addDays(today(),pp.terms||30),amount:+st.cost||0,paid:0,open:true,linkKind:'job',linkRef:j.no,note:st.kind+' for '+j.no,created:Date.now()}));updChain(id,c=>{c[+b.dataset.i].billed=true;});}}
+  else if(act==='onext'){const j=S.jobs.find(x=>x.id===id),nx=j&&nextOf(j);if(j&&nx)setStage(j,nx);}
+  else if(act==='otype'){S.otype=id;render();}
+  else if(act==='ophase'){S.ophase=id;render();}
+  else if(act==='oview'){S.oview=id;render();}
+  else if(act==='waybill'){S.waybill=id;S.bizform=false;render();window.scrollTo(0,0);}
+  else if(act==='closewaybill'){S.waybill=null;render();}
+  else if(act==='bizedit'){S.bizform=!S.bizform;render();}
+  else if(act==='wbtrack'){const j=S.jobs.find(x=>x.id===S.waybill);if(j&&(j.tracking||'').trim()&&!j.trackAdded){save(addDoc(collection(db,'deliveries'),{tracking:j.tracking.trim(),carrier:j.courier||'',customer:j.customer||'',job:j.no,sent:today(),status:'Dispatched',notes:'From waybill',created:Date.now()}));save(updateDoc(doc(db,'jobs',j.id),{trackAdded:true}));j.trackAdded=true;render();}}
   else if(act==='catsel'){S.catSel=id;render();}
   else if(act==='newprod'){S.view='prod';S.pf=blankPf();render();window.scrollTo(0,0);}
   else if(act==='togglevar'){S.open[id]=!S.open[id];render();}
@@ -1212,6 +1316,10 @@ document.addEventListener('change',e=>{
   if(t.id==='attdate'&&t.value){S.date=t.value;S.amonth=t.value.slice(0,7);render();}
   else if(t.id==='aemp'){S.aeid=t.value;S.lopen=false;S.lvf={};loadAttEmp(t.value);render();}
   else if(t.id==='ptype'){S.ptype=t.value;render();}
+  else if(t.classList&&t.classList.contains('osel')){const j=S.jobs.find(x=>x.id===t.dataset.id);if(j&&t.value!==stageOf(j))setStage(j,t.value);}
+  else if(t.id==='ocust'){S.ocust=t.value;render();}
+  else if(t.id==='odue'){S.odue=t.value;render();}
+  else if(t.dataset&&t.dataset.wb&&S.waybill){const j=S.jobs.find(x=>x.id===S.waybill);if(j){const k=t.dataset.wb;j[k]=t.value;save(updateDoc(doc(db,'jobs',j.id),{[k]:t.value}));}}
   else if(t.form&&t.form.dataset&&t.form.dataset.form==='bill'){billPrev(t.form,t);}
   else if(t.form&&t.form.dataset&&t.form.dataset.form==='payment'){if(t.dataset&&t.dataset.pick!==undefined&&S.payform)S.payform.picks[t.dataset.pick]=t.checked;payPrev(t.form);}
   else if(t.id==='lvemp'){S.lvemp=t.value;render();}
@@ -1264,13 +1372,15 @@ document.addEventListener('submit',async e=>{
     if(d.art&&d.art.size){try{d.art=await shrink(d.art);}catch(x){S.err='Could not read that image. Try a JPG or PNG.';render();return;}}else{delete d.art;}
     if(d.code){const v0=findCode(d.code);d.code=v0?v0.code:d.code.trim();}
     else{const v=allVariants().find(x=>x.product===d.product&&x.size===(d.size||'')&&x.color===(d.color||'')&&dg(x.gsm)===dg(d.gsm));if(v)d.code=v.code;}
+    d.extras=['lam','foil','die','paste'].filter(k=>d['x_'+k]);['lam','foil','die','paste'].forEach(k=>{delete d['x_'+k];});
     try{
       if(f.dataset.id){save(setDoc(doc(db,'jobs',f.dataset.id),d,{merge:true}));}
-      else{const n=await nextNo('job');save(addDoc(collection(db,'jobs'),{...d,no:'JOB-'+String(n).padStart(4,'0'),status:'New',created:Date.now()}));}
+      else{const n=await nextNo('job');save(addDoc(collection(db,'jobs'),{...d,no:'JOB-'+String(n).padStart(4,'0'),status:'New',hist:[{s:'New',at:Date.now()}],created:Date.now()}));}
       S.jobForm=false;S.editJob=null;S.err='';render();
     }catch(x){S.err='Could not save the job. '+x.message;render();}
     return;
   }
+  if(kind==='biz'){save(setDoc(doc(db,'settings','business'),{name:(d.name||'').trim(),addr:d.addr||'',phone:d.phone||''},{merge:true}));S.bizform=false;render();return;}
   if(kind==='partner'){
     const name=(d.name||'').trim();
     if(!name){S.err='Enter the partner name.';render();return;}
