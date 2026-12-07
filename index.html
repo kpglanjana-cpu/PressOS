@@ -238,6 +238,8 @@ main{padding:26px 30px 40px}
 .dinp{width:auto;padding:3px 8px;font-size:12px}
 .lform{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--bg)}
 @media (max-width:820px){.attgrid{grid-template-columns:1fr}}
+.between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.okc{color:var(--ok)}
 </style>
 </head>
 <body>
@@ -262,7 +264,7 @@ const db=initializeFirestore(fb,{localCache:persistentLocalCache()});
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATUS=[['present','Present'],['late','Late'],['half','Half day'],['leave','Leave'],['absent','Absent']];
-const S={user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,leaves:[],lopen:false,llen:'full',lvf:{},attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
+const S={user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,partners:[],bills:[],payments:[],pid:'',pform:null,bform:null,payform:null,pfilter:'',ptype:'',leaves:[],lopen:false,llen:'full',lvf:{},attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
 let unsubs=[];
 
 const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d;};
@@ -279,6 +281,9 @@ function listen(){
   merged('variants',[C('variants')],r=>{S.variants=r;});
   merged('grns',[query(C('grns'),where('created','>=',daysAgo(180).getTime())),query(C('grns'),where('status','==','Draft'))],r=>{S.grns=r;});
   merged('leaves',[query(C('leaves'),where('to','>=',ymd(daysAgo(400))))],r=>{S.leaves=r;});
+  merged('partners',[C('partners')],r=>{S.partners=r.sort((a,b)=>a.name.localeCompare(b.name));});
+  merged('bills',[query(C('bills'),where('date','>=',ymd(daysAgo(400)))),query(C('bills'),where('open','==',true))],r=>{S.bills=r;});
+  merged('payments',[query(C('payments'),where('date','>=',ymd(daysAgo(400))))],r=>{S.payments=r;});
   merged('stock',[C('stock')],r=>{S.stock=r;});
   merged('moves',[query(C('moves'),where('created','>=',daysAgo(30).getTime()))],r=>{S.moves=r;});
   merged('attendance',[query(C('attendance'),where('date','>=',ymd(daysAgo(60))))],r=>{S.att={};r.forEach(x=>{S.att[x.id]=x.status;});});
@@ -313,13 +318,15 @@ function homeView(){
   const recent=S.txn.slice(0,8);
   const oj=S.jobs.filter(j=>j.status!=='Delivered'),lj=oj.filter(j=>j.due&&j.due<t);
   const tr=S.del.filter(d=>['Dispatched','In transit'].includes(d.status));
+  const po=S.partners.map(pTotals),owedT=po.reduce((a,x)=>a+Math.max(0,x.owed),0),overT=po.reduce((a,x)=>a+x.over,0);
   return `<div class="grid4">
   <div class="stat"><span>Working today</span><b>${here}</b><small>Present, late, or half day</small></div>
   <div class="stat"><span>Absent or on leave</span><b>${absent}</b><small>${S.emp.length-here-absent} not marked yet</small></div>
   <div class="stat"><span>Materials out</span><b>${open.length}</b><small>Lots with outside workers</small></div>
   <div class="stat"><span>Overdue returns</span><b class="${late.length?'red':''}">${late.length}</b><small>Past the expected date</small></div>
   <div class="stat"><span>Open jobs</span><b>${oj.length}</b><small>${lj.length} past due date</small></div>
-  <div class="stat"><span>Deliveries in transit</span><b>${tr.length}</b><small>Not yet delivered</small></div></div>
+  <div class="stat"><span>Deliveries in transit</span><b>${tr.length}</b><small>Not yet delivered</small></div>
+  <div class="stat"><span>Owed to partners</span><b>${money(owedT)}</b><small>${money(overT)} overdue</small></div></div>
   <div class="chips"><button data-act="nav" data-v="att">Mark attendance</button><button data-act="nav" data-v="emp">Add employee</button><button data-act="nav" data-v="ledger">Issue materials</button><button data-act="nav" data-v="ledger">Receive products</button><button data-act="newjob">New job</button><button data-act="nav" data-v="del">Add delivery</button></div>
   <div class="two">
   <div class="card"><h2><span>${ic('warn')}Overdue returns</span><button class="sm" data-act="nav" data-v="wrk">All workers</button></h2>
@@ -583,7 +590,7 @@ function gfView(){
   <div class="form">
   <div><label>Date</label><input data-gf="date" type="date" value="${esc(g.date)}"></div>
   <div><label>Source</label><select data-gf="source">${GSRC.map(x=>opt(x,g.source)).join('')}</select></div>
-  <div><label>${sup?'Supplier name':'Company'}</label><input data-gf="party" value="${esc(g.party)}"></div>
+  <div><label>${sup?'Supplier name':'Company'}</label><input data-gf="party" list="dl-partners" value="${esc(g.party)}"></div>
   <div><label>${sup?'Delivery note or invoice no.':'Job number'}</label><input data-gf="ref" value="${esc(g.ref)}"></div>
   <div><label>Received by</label><input data-gf="by" value="${esc(g.by)}"></div></div>
   <div class="sub" style="margin:14px 0 6px"><b>Items received</b></div>
@@ -623,6 +630,114 @@ function grnView(){
   <div class="sub" style="margin-top:10px">Click a row to open it. Die-cut batches recorded on a job appear here automatically.</div></div>`;
 }
 
+const PTYPES=['Supplier','Offset printer','Laminator','Die cutter','Other'];
+const PMETHODS=['Bank transfer','Cash','Cheque'];
+const money=x=>(+x||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+(+n||0));return ymd(x);};
+const sameName=(a,b)=>!!(a||'').trim()&&(a||'').trim().toLowerCase()===(b||'').trim().toLowerCase();
+const billLeft=b=>Math.max(0,(+b.amount||0)-(+b.paid||0));
+const billStat=b=>billLeft(b)<0.005?'Paid':(b.due&&b.due<today()?'Overdue':((+b.paid||0)>0?'Part paid':'Unpaid'));
+function pTotals(p){
+  const bs=S.bills.filter(b=>b.partnerId===p.id),tm=today().slice(0,7);
+  const out=bs.reduce((a,b)=>a+billLeft(b),0),over=bs.filter(b=>billLeft(b)>=0.005&&b.due&&b.due<today()).reduce((a,b)=>a+billLeft(b),0);
+  const paidm=S.payments.filter(x=>x.partnerId===p.id&&(x.date||'').startsWith(tm)).reduce((a,x)=>a+(+x.amount||0),0);
+  return {owed:+(out-(+p.credit||0)).toFixed(2),over:+over.toFixed(2),paidm,credit:+p.credit||0};
+}
+function allocate(amount,bills){
+  let rest=+amount||0;const out=[];
+  [...bills].sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.created||0)-(b.created||0)).forEach(b=>{const l=billLeft(b);if(rest<=0.004||l<0.005)return;const a=Math.min(rest,l);out.push({bill:b,amt:+a.toFixed(2)});rest=+(rest-a).toFixed(2);});
+  return {alloc:out,credit:rest>0.004?+rest.toFixed(2):0};
+}
+function billPrev(f,t){
+  const p=S.partners.find(x=>x.id===S.pid);if(!p)return;
+  if(t&&t.name==='date'&&f.elements.due&&t.value)f.elements.due.value=addDays(t.value,p.terms||30);
+  const amt=+((f.elements.amount&&f.elements.amount.value)||0),el=document.getElementById('bbal');
+  if(el)el.textContent=money(pTotals(p).owed+amt);
+}
+function payPrev(f){
+  const p=S.partners.find(x=>x.id===S.pid);if(!p||!S.payform)return;
+  const amt=+((f.elements.amount&&f.elements.amount.value)||0),bills=S.bills.filter(b=>b.partnerId===p.id&&billLeft(b)>=0.005);
+  const use=S.payform.mode==='pick'?bills.filter(b=>S.payform.picks[b.id]):bills,r=allocate(amt,use);
+  const a=document.getElementById('palloc'),bal=document.getElementById('pbal');
+  if(a)a.innerHTML=amt>0?r.alloc.map(x=>`<div class="row"><span>${esc(x.bill.no||'Bill')}${x.bill.due&&x.bill.due<today()?' <span class="red">· overdue</span>':''}</span><span>${money(billLeft(x.bill))} → ${billLeft(x.bill)-x.amt<0.005?'<span class="okc">paid in full</span>':'<span class="amb">'+money(billLeft(x.bill)-x.amt)+' left</span>'}</span></div>`).join('')+(r.credit?`<div class="row"><span>Kept as credit</span><span>${money(r.credit)}</span></div>`:''):'<div class="sub">Enter the amount to see which bills it covers.</div>';
+  if(bal)bal.textContent=money(pTotals(p).owed-amt);
+}
+const PF=[['name','Name','text',0,1],['type','Type','sel',PTYPES],['contact','Contact person','text'],['phone','Phone','text'],['supplies','What they supply or do','text'],['terms','Payment terms (days)','number'],['lead','Usual lead time (days)','number'],['address','Address','area'],['notes','Notes','area']];
+function partnerForm(p){
+  const e=p||{type:'Supplier',terms:30};
+  return `<div class="card"><h2><span>${p?'Edit '+esc(p.name):'New partner'}</span></h2><form class="form" data-form="partner" ${p?`data-id="${p.id}"`:''}>${PF.map(f=>fld(f,e[f[0]])).join('')}
+  <div class="full"><button class="pri">${p?'Save changes':'Save partner'}</button> <button type="button" data-act="pclose">Cancel</button></div></form></div>`;
+}
+function billForm(p){
+  const t=today(),links=[...S.grns.filter(g=>sameName(g.party,p.name)).map(g=>`<option value="grn:${esc(g.no)}">${esc(g.no)} · ${esc(g.date)} · ${g.rec||0} received</option>`),...S.jobs.filter(j=>(j.chain||[]).some(c=>sameName(c.company,p.name))).map(j=>{const c=(j.chain||[]).find(x=>sameName(x.company,p.name));return `<option value="${esc(j.no)}">${esc(j.no)} · ${esc(c.kind)}</option>`;})].join('');
+  return `<div class="lform"><div class="sub" style="margin-bottom:6px"><b>Record bill · ${esc(p.name)}</b></div><form data-form="bill"><input type="hidden" name="partnerId" value="${p.id}"><div class="form">
+  <div><label>Their bill number</label><input name="no"></div>
+  <div><label>Amount</label><input name="amount" type="number" min="0" step="any" required></div>
+  <div><label>Bill date</label><input name="date" type="date" required value="${t}"></div>
+  <div><label>Due date</label><input name="due" type="date" value="${addDays(t,p.terms||30)}"></div>
+  <div class="full"><label>Linked to (optional)</label><select name="link"><option value="">No link</option>${links}</select></div>
+  <div class="full"><label>Note</label><input name="note"></div></div>
+  <div class="acts2"><button class="pri">Save bill</button><button type="button" data-act="bclose">Cancel</button><span class="sub">Balance after this bill: <b id="bbal">${money(pTotals(p).owed)}</b></span></div></form></div>`;
+}
+function payForm(p){
+  const pf=S.payform,bills=S.bills.filter(b=>b.partnerId===p.id&&billLeft(b)>=0.005).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.created||0)-(b.created||0));
+  return `<div class="lform"><div class="sub" style="margin-bottom:6px"><b>Record payment · ${esc(p.name)}</b></div><form data-form="payment"><input type="hidden" name="partnerId" value="${p.id}"><div class="form">
+  <div><label>Amount paid</label><input name="amount" type="number" min="0" step="any" required></div>
+  <div><label>Date</label><input name="date" type="date" required value="${today()}"></div>
+  <div><label>Method</label><select name="method">${PMETHODS.map(x=>opt(x,'')).join('')}</select></div>
+  <div><label>Reference</label><input name="ref"></div></div>
+  <div class="sub" style="margin:10px 0 4px"><b>Apply to</b></div>
+  <span class="seg"><button type="button" class="${pf.mode==='auto'?'on':''}" data-act="pymode" data-id="auto">Oldest bills first</button><button type="button" class="${pf.mode==='pick'?'on':''}" data-act="pymode" data-id="pick">I choose</button></span>
+  ${pf.mode==='pick'?`<div style="margin-top:8px">${bills.length?bills.map(b=>`<label class="chk" style="margin:4px 0"><input type="checkbox" data-pick="${esc(b.id)}" ${pf.picks[b.id]?'checked':''}> ${esc(b.no||'Bill')} · ${money(billLeft(b))} left${b.due?' · due '+fmtD(b.due):''}</label>`).join(''):'<div class="sub">No unpaid bills.</div>'}</div>`:''}
+  <div id="palloc" style="margin-top:8px"><div class="sub">Enter the amount to see which bills it covers.</div></div>
+  <div class="acts2"><button class="pri">Save payment</button><button type="button" data-act="pyclose">Cancel</button><span class="sub">Balance after this payment: <b id="pbal">${money(pTotals(p).owed)}</b></span></div></form></div>`;
+}
+function partnerProfile(p){
+  const T=pTotals(p),bs=S.bills.filter(b=>b.partnerId===p.id),ps=S.payments.filter(x=>x.partnerId===p.id);
+  const rows=[...bs.map(b=>({k:'b',d:b.date||'',c:b.created||0,b})),...ps.map(x=>({k:'p',d:x.date||'',c:x.created||0,x}))].sort((a,b)=>b.d.localeCompare(a.d)||b.c-a.c);
+  const row=r=>{
+    if(r.k==='b'){const b=r.b,st=billStat(b);
+      const pill=st==='Paid'?'<span class="pill ok">Paid</span>':st==='Overdue'?`<span class="pill bad">Overdue</span>${+b.paid>0?` <span class="sub">${money(billLeft(b))} left</span>`:''}`:st==='Part paid'?`<span class="pill warn">${money(billLeft(b))} left</span>`:'<span class="pill warn">Unpaid</span>';
+      return `<tr><td>${fmtD(b.date)}</td><td><span class="pill warn">Bill</span></td><td class="ell">${esc(b.no||'Bill')}${b.linkRef?' <span class="sub">· '+esc(b.linkRef)+'</span>':''}${b.due?' <span class="sub">· due '+fmtD(b.due)+'</span>':''}</td><td class="r">${money(b.amount)}</td><td>${pill}</td><td class="r">${kebab(b.id,`<button class="del" data-act="bdel" data-id="${b.id}">Delete bill</button>`)}</td></tr>`;}
+    const x=r.x;
+    return `<tr><td>${fmtD(x.date)}</td><td><span class="pill ok">Payment</span></td><td class="ell">${esc(x.method||'')}${x.ref?' '+esc(x.ref):''}${(x.alloc||[]).length?' <span class="sub">· to '+x.alloc.map(a=>esc(a.no||'bill')).join(', ')+'</span>':''}</td><td class="r okc">−${money(x.amount)}</td><td>${+x.credit>0?`<span class="pill">credit ${money(x.credit)}</span>`:''}</td><td class="r">${kebab(x.id,`<button class="del" data-act="pydel" data-id="${x.id}">Delete payment</button>`)}</td></tr>`;
+  };
+  const gs=S.grns.filter(g=>sameName(g.party,p.name)),gp=gs.filter(g=>g.status==='Posted');
+  const short=gp.filter(g=>+g.short>0).length,rec=gp.reduce((a,g)=>a+(+g.rec||0),0),rej=gp.reduce((a,g)=>a+(+g.rej||0),0),pct=rec+rej?rej/(rec+rej)*100:0;
+  const js=S.jobs.filter(j=>(j.chain||[]).some(c=>sameName(c.company,p.name)));
+  const rates=p.rates||[];
+  return `<button class="backm" data-act="pback">Back to partners</button>
+  ${S.pform&&S.pform.id===p.id?partnerForm(p):''}
+  <div class="card"><h2><span>${esc(p.name)} <span class="pill">${esc(p.type||'')}</span></span><button class="sm" data-act="pedit" data-id="${p.id}">Edit</button></h2>
+  <div class="sub">${[p.contact,p.phone,p.address].filter(Boolean).map(esc).join(' · ')||'No contact details yet'}</div>
+  <div class="sub" style="margin-bottom:10px">${p.supplies?esc(p.supplies)+' · ':''}Pays in ${esc(p.terms||30)} days${p.lead?' · lead time about '+esc(p.lead)+' days':''}</div>
+  <div class="grid"><div class="stat"><span>You owe</span><b>${money(T.owed)}</b>${T.credit?`<small>includes ${money(T.credit)} credit</small>`:''}</div><div class="stat tc-b"><span>Overdue</span><b>${money(T.over)}</b></div><div class="stat tc-p"><span>Paid this month</span><b>${money(T.paidm)}</b></div></div>
+  ${S.bform?billForm(p):''}${S.payform?payForm(p):''}
+  <div class="opts" style="margin-top:12px"><button class="pri" data-act="bnew">+ Record bill</button><button data-act="pynew">+ Record payment</button></div></div>
+  <div class="card"><h2><span>Bills and payments</span></h2>${rows.length?`<table class="tbl"><colgroup><col style="width:62px"><col style="width:76px"><col><col style="width:84px"><col style="width:110px"><col style="width:40px"></colgroup><thead><tr><th>Date</th><th>Type</th><th>Details</th><th class="r">Amount</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`:'<div class="empty">No bills or payments yet. Click Record bill when they send an invoice.</div>'}</div>
+  <div class="two"><div class="card"><h2><span>Reliability</span></h2><table class="kv"><tr><td>Deliveries (GRNs)</td><td>${gp.length}</td></tr><tr><td>Came in short</td><td>${short?`<span class="amb">${short}</span>`:0}</td></tr><tr><td>Rejected items</td><td>${pct.toFixed(1)}%</td></tr><tr><td>Jobs sent</td><td>${js.length}</td></tr></table></div>
+  <div class="card"><h2><span>Rates</span><button class="sm" data-act="rateadd" data-id="${p.id}">+ Add rate</button></h2>${rates.length?rates.map((r,i)=>`<div class="row"><span>${esc(r.item)}</span><span>${esc(r.price)} <button class="kebab" data-act="ratedel" data-id="${p.id}" data-i="${i}" aria-label="Remove rate">×</button></span></div>`).join(''):'<div class="empty">No rates saved yet.</div>'}${p.notes?`<div class="sub" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">${esc(p.notes)}</div>`:''}</div></div>
+  <div class="card"><h2><span>Deliveries and jobs</span></h2>${gs.length||js.length?[...gs.slice(0,4).map(g=>`<div class="row"><div><b>${esc(g.no)}</b> <span class="sub">${esc(g.date)} · ${g.rec||0} received${g.ref?' · '+esc(g.ref):''}</span></div><button class="sm" data-act="pgrn" data-id="${g.id}">Open</button></div>`),...js.slice(0,4).map(j=>{const c=(j.chain||[]).find(x=>sameName(x.company,p.name));return `<div class="row"><div><b>${esc(j.no)}</b> <span class="sub">${esc(c.kind)} · ${esc(c.status||'Planned')}${c.tracking?' · '+esc(c.tracking):''}</span></div><button class="sm" data-act="pjob" data-id="${j.id}">Open</button></div>`;})].join(''):'<div class="empty">Nothing yet. Pick this partner by name on a GRN or a job step.</div>'}</div>`;
+}
+function partnersView(){
+  const q=S.q.toLowerCase(),f=S.pfilter;
+  const base=S.partners.filter(p=>(!S.ptype||p.type===S.ptype)&&(!q||[p.name,p.contact,p.phone].some(x=>(x||'').toLowerCase().includes(q))));
+  const cnt={all:base.length,owing:base.filter(p=>pTotals(p).owed>=0.005).length,over:base.filter(p=>pTotals(p).over>=0.005).length};
+  const list=base.filter(p=>f==='owing'?pTotals(p).owed>=0.005:f==='over'?pTotals(p).over>=0.005:true);
+  const chip=(k,l,n)=>`<button class="chipf ${f===k?'on':''}" data-act="pfilt" data-id="${k}">${l} ${n}</button>`;
+  const left=`<div class="card lst"><h2><span>Partners <span class="sub">· ${list.length}</span></span><button class="sm pri" data-act="pnew">+ Add</button></h2>
+  <input id="q" placeholder="Search name or contact" value="${esc(S.q)}" style="margin-bottom:6px">
+  <select id="ptype" style="margin-bottom:8px"><option value="">All types</option>${PTYPES.map(x=>opt(x,S.ptype)).join('')}</select>
+  <div class="chips2">${chip('','All',cnt.all)}${chip('owing','Owing',cnt.owing)}${chip('over','Overdue',cnt.over)}</div>
+  ${list.length?list.map(p=>{const T=pTotals(p);return `<div class="wrow ${S.pid===p.id?'sel':''}" data-act="popen" data-id="${p.id}"><div class="grow"><div class="between"><b>${esc(p.name)}</b><span>${T.owed>=0.005?money(T.owed):(T.owed<=-0.005?'<span class="okc">Credit '+money(-T.owed)+'</span>':'<span class="okc">Settled</span>')}</span></div><div class="between sub"><span>${esc(p.type||'')}</span>${T.over>=0.005?`<span class="red">${money(T.over)} overdue</span>`:''}</div></div></div>`;}).join(''):'<div class="empty">No partners yet. Click Add to create the first one.</div>'}</div>`;
+  const p=S.pid&&S.partners.find(x=>x.id===S.pid);let right;
+  if(S.pform&&!S.pform.id)right='<button class="backm" data-act="pclose">Back to partners</button>'+partnerForm(null);
+  else if(S.pid&&!p)right='<button class="backm" data-act="pback">Back to partners</button><div class="card"><div class="empty">Loading partner…</div></div>';
+  else if(p)right=partnerProfile(p);
+  else right='<div class="card"><div class="empty">Select a partner to see their bills, payments, and rates.</div></div>';
+  return `<div class="split ${(S.pid||S.pform)?'has':''}">${left}<div class="pane">${right}</div></div>`;
+}
+
 const ICONS={
 print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',
 dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -632,6 +747,7 @@ swap:'<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
 warn:'<path d="M12 4 2.5 20h19L12 4zM12 10v4M12 17h.01"/>',
 clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
 sun:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+store:'<path d="M4 9h16l-1-5H5zM5 9v11h14V9M9 20v-6h6v6"/>',
 out:'<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>',
 job:'<path d="M7 3h8l4 4v14H7zM14 3v5h5M10 13h6M10 17h6"/>',
 truck:'<path d="M2 6h12v10H2zM14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
@@ -644,25 +760,26 @@ function render(){
   const el=document.getElementById('app');
   if(!S.user){el.innerHTML='<div class="loginwrap">'+loginView()+'</div>';return;}
   if(S.sheet){const h=sheetView();if(h){el.innerHTML=h;return;}}
-  const nav=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['grn','GRNs','dl'],['jobs','Jobs','job'],['del','Deliveries','truck'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]]];
+  const nav=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['grn','GRNs','dl'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]]];
   const H={
     home:['Shop control · all-in-one','Overview','Live overview of your people, materials, and returns.',`<button class="pri" data-act="nav" data-v="emp">+ Add employee</button><button data-act="nav" data-v="att">Mark attendance</button>`],
     emp:['People','Employees','Everyone who works in your shop.',`<button class="pri" data-act="newemp">+ Add employee</button>`],
     att:['People','Attendance','Mark the day, check anyone\'s month, and record leave, all in one place.'],
     wrk:['Production','Outside workers','Profiles, ID cards, and the materials each worker holds.',`<button class="pri" data-act="newwrk">+ Add worker</button>`],
+    partners:['Production','Partners','Suppliers and outsource companies, with what you owe each.',`<button class="pri" data-act="pnew">+ Add partner</button>`],
     ledger:['Production','Issue and receive','Record materials issued to workers and products received back.'],
     stock:['Warehouse','Stock','What you hold in your warehouse, counted by stage.',`<button class="pri" data-act="newstock">+ Receive or adjust stock</button>`],
     grn:['Warehouse','Goods received','Every delivery into your warehouse, with its GRN number.',`<button class="pri" data-act="newgrn">+ New GRN</button>`],
     prod:['Production','Products','Tick variations, add sizes and colors, and PressOS builds every variant with its own code.',`<button data-act="newcat">+ Category</button><button class="pri" data-act="newprod">+ Add product</button>`],
     jobs:['Production','Jobs','Every order, with a printable production sheet for the print team.',`<button class="pri" data-act="newjob">+ New job</button>`],
     del:['Production','Deliveries','Track dispatches and tracking numbers.']}[S.view];
-  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,grn:grnView}[S.view]();
+  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,grn:grnView,partners:partnersView}[S.view]();
   const y0=window.scrollY||0,nv0=document.querySelector('.navs'),ns0=nv0?nv0.scrollTop:0;
   el.innerHTML=`<div class="shell"><aside><div class="brand"><i class="logo">${ic('print')}</i><b>PressOS</b><span class="tag">Manager</span></div>
   <div class="navs">${nav.map(([g,items])=>`<div class="grp">${g}</div>${items.map(([k,l,i])=>`<button class="ni ${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('')}`).join('')}</div>
   <div class="foot"><div class="who">${esc(S.user.email||'')}</div><button class="ni" data-act="backup">${ic('dl')}<span>Backup data</span></button><button class="ni" data-act="out">${ic('out')}<span>Sign out</span></button></div></aside>
   <main><div class="head"><div><div class="eyebrow">${H[0]}</div><h1>${H[1]}</h1><div class="sub">${H[2]}</div></div><div class="acts">${H[3]||''}</div></div>
-  ${S.err?`<div class="err">${esc(S.err)}</div>`:''}${body}</main></div><datalist id="dl-stock">${allItems().map(x=>`<option value="${esc(x)}" label="${esc(itemLabel(x))}">`).join('')}</datalist>${S.zoom?`<div class="zoom" data-act="unzoom"><img src="${S.zoom}" alt="ID card"></div>`:''}`;
+  ${S.err?`<div class="err">${esc(S.err)}</div>`:''}${body}</main></div><datalist id="dl-partners">${S.partners.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><datalist id="dl-stock">${allItems().map(x=>`<option value="${esc(x)}" label="${esc(itemLabel(x))}">`).join('')}</datalist>${S.zoom?`<div class="zoom" data-act="unzoom"><img src="${S.zoom}" alt="ID card"></div>`:''}`;
   const jf=document.querySelector('form[data-form="job"]');if(jf)lists(jf,true);
   window.scrollTo(0,y0);const nv1=document.querySelector('.navs');if(nv1)nv1.scrollTop=ns0;
 }
@@ -728,7 +845,7 @@ function shrink(file,max){return new Promise((res,rej)=>{const im=new Image();im
 async function nextNo(k){return runTransaction(db,async t=>{const r=doc(db,'meta','counters');const sn=await t.get(r);const n=(sn.exists()?sn.data()[k]||0:0)+1;t.set(r,{[k]:n},{merge:true});return n;});}
 async function backup(){
   const out={};
-  for(const c of ['employees','workers','categories','products','variants','worker_ids','leaves','grns','grn_imgs','stock','moves','attendance','ledger','jobs','deliveries']){const x=await getDocs(collection(db,c));out[c]=x.docs.map(d=>({id:d.id,...d.data()}));}
+  for(const c of ['employees','workers','categories','products','variants','worker_ids','partners','bills','payments','leaves','grns','grn_imgs','stock','moves','attendance','ledger','jobs','deliveries']){const x=await getDocs(collection(db,c));out[c]=x.docs.map(d=>({id:d.id,...d.data()}));}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='pressos-backup-'+today()+'.json';a.click();
 }
 
@@ -941,7 +1058,7 @@ function stepRow(j,x,i){
   const warn=x.kind==='Offset printing'&&x.status&&x.status!=='Planned'&&pr.status!=='Approved';
   return `<div class="row"><div><b>${i+1}. ${esc(x.kind)}</b> · ${esc(x.company)}<div class="sub">Tracking ${esc(x.tracking||'none')} · sent ${esc(x.sent||'not yet')}${x.qty?' · qty '+esc(x.qty):''}${x.cost?' · cost '+esc(x.cost):''}</div>
   ${x.kind==='Offset printing'?`<div class="opts" style="margin-top:6px"><span class="sub">Color proof</span><select class="psel" data-id="${j.id}" data-i="${i}">${PROOF.map(k=>opt(k,pr.status||'None')).join('')}</select><label class="sm" style="display:inline-block;border:1px solid var(--line);border-radius:10px;padding:4px 10px;cursor:pointer;margin:0;color:var(--ink)">Upload photo<input type="file" class="pfile" data-id="${j.id}" data-i="${i}" accept="image/*" hidden></label>${pr.img?`<img src="${pr.img}" alt="Proof" style="height:60px;border-radius:6px">`:''}${warn?'<span class="pill bad">Printing without an approved proof</span>':''}</div>`:''}</div>
-  <div class="opts"><select class="ssel" data-id="${j.id}" data-i="${i}">${['Planned','Sent','Done'].map(k=>opt(k,x.status||'Planned')).join('')}</select><button class="sm del" data-act="delstep" data-id="${j.id}" data-i="${i}">Remove</button></div></div>`;
+  <div class="opts"><select class="ssel" data-id="${j.id}" data-i="${i}">${['Planned','Sent','Done'].map(k=>opt(k,x.status||'Planned')).join('')}</select>${x.billed?'<span class="pill ok">Billed</span>':(x.cost&&S.partners.some(p=>sameName(p.name,x.company))?`<button class="sm" data-act="stepbill" data-id="${j.id}" data-i="${i}">Make bill</button>`:'')}<button class="sm del" data-act="delstep" data-id="${j.id}" data-i="${i}">Remove</button></div></div>`;
 }
 function jobDetail(){
   const j=S.jobs.find(x=>x.id===S.jobView);
@@ -957,7 +1074,7 @@ function jobDetail(){
   <div class="card"><h2><span>Outsourced chain</span></h2>${ch.length?ch.map((x,i)=>stepRow(j,x,i)).join(''):'<div class="empty">No outside steps yet. Add the first one below.</div>'}
   <form class="form" data-form="step" data-id="${j.id}" style="margin-top:14px">
   <div><label>Step</label><select name="kind">${STEPK.map(k=>opt(k,'')).join('')}</select></div>
-  <div><label>Company</label><input name="company" required></div>
+  <div><label>Company</label><input name="company" required list="dl-partners"></div>
   <div><label>PickMe tracking</label><input name="tracking"></div>
   <div><label>Date sent</label><input name="sent" type="date" value="${today()}"></div>
   <div><label>Quantity</label><input name="qty" type="number" min="0" step="any"></div>
@@ -976,7 +1093,7 @@ document.addEventListener('click',e=>{
   if(!b){if(S.menu){S.menu=null;render();}return;}
   const {act,id,v,s}=b.dataset;
   if(act!=='menu'&&S.menu){S.menu=null;render();}
-  if(act==='nav'){S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';render();window.scrollTo(0,0);}
+  if(act==='nav'){S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.pid='';S.pform=null;S.bform=null;S.payform=null;S.pfilter='';S.ptype='';S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';render();window.scrollTo(0,0);}
   else if(act==='out'){signOut(auth);}
   else if(act==='att'){const k=S.date+'_'+id;if((S.att[k]||S.attHist[k])===s){save(deleteDoc(doc(db,'attendance',k)));delete S.att[k];delete S.attHist[k];}else{save(setDoc(doc(db,'attendance',k),{date:S.date,empId:id,status:s}));S.att[k]=s;S.attHist[k]=s;}render();}
   else if(act==='delemp'){if(confirm('Delete this employee?'))save(deleteDoc(doc(db,'employees',id)));}
@@ -1047,6 +1164,25 @@ document.addEventListener('click',e=>{
   else if(act==='ecancel'){S.eform=null;render();}
   else if(act==='edel'){if(confirm('Delete this employee? Their attendance records stay in the database.'))save(deleteDoc(doc(db,'employees',id)));}
   else if(act==='enumall'){(async()=>{for(const e of S.emp.filter(x=>!x.no)){const n=await nextNo('emp');save(updateDoc(doc(db,'employees',e.id),{no:'EMP-'+String(n).padStart(4,'0')}));}})();}
+  else if(act==='pnew'){S.view='partners';S.pform={id:''};render();window.scrollTo(0,0);}
+  else if(act==='pedit'){S.pform={id};render();window.scrollTo(0,0);}
+  else if(act==='pclose'){S.pform=null;render();}
+  else if(act==='pback'){S.pid='';S.pform=null;S.bform=null;S.payform=null;render();}
+  else if(act==='popen'){S.pid=id;S.pform=null;S.bform=null;S.payform=null;render();window.scrollTo(0,0);}
+  else if(act==='pfilt'){S.pfilter=id;render();}
+  else if(act==='pdel'){const pp=S.partners.find(x=>x.id===id);if(pp&&S.bills.some(b=>b.partnerId===id))alert('This partner has bills. Delete the bills first.');else if(pp&&confirm('Delete '+pp.name+'?')){save(deleteDoc(doc(db,'partners',id)));S.pid='';render();}}
+  else if(act==='bnew'){S.bform={};S.payform=null;render();}
+  else if(act==='bclose'){S.bform=null;render();}
+  else if(act==='pynew'){S.payform={mode:'auto',picks:{}};S.bform=null;render();}
+  else if(act==='pyclose'){S.payform=null;render();}
+  else if(act==='pymode'){if(S.payform){S.payform.mode=id;render();}}
+  else if(act==='bdel'){const bb=S.bills.find(x=>x.id===id);if(bb&&+bb.paid>0)alert('This bill has payments applied. Delete those payments first.');else if(bb&&confirm('Delete this bill?'))save(deleteDoc(doc(db,'bills',id)));}
+  else if(act==='pydel'){const py=S.payments.find(x=>x.id===id);if(py&&confirm('Delete this payment? It will be taken off the bills it paid.')){(py.alloc||[]).forEach(a=>save(updateDoc(doc(db,'bills',a.billId),{paid:increment(-a.amt),open:true})));if(+py.credit>0)save(updateDoc(doc(db,'partners',py.partnerId),{credit:increment(-py.credit)}));save(deleteDoc(doc(db,'payments',id)));}}
+  else if(act==='rateadd'){const pp=S.partners.find(x=>x.id===id);const it=pp&&(prompt('What is the rate for? (for example Die cutting A3)')||'').trim();if(it){const pr=(prompt('Price for '+it)||'').trim();if(pr)save(updateDoc(doc(db,'partners',id),{rates:[...(pp.rates||[]),{item:it,price:pr}]}));}}
+  else if(act==='ratedel'){const pp=S.partners.find(x=>x.id===id);if(pp){const rs=[...(pp.rates||[])];rs.splice(+b.dataset.i,1);save(updateDoc(doc(db,'partners',id),{rates:rs}));}}
+  else if(act==='pgrn'){S.view='grn';S.gview=id;S.gf=null;loadGimg(id);render();window.scrollTo(0,0);}
+  else if(act==='pjob'){S.view='jobs';S.jobView=id;render();window.scrollTo(0,0);}
+  else if(act==='stepbill'){const j=S.jobs.find(x=>x.id===id),st=j&&(j.chain||[])[+b.dataset.i],pp=st&&S.partners.find(x=>sameName(x.name,st.company));if(j&&st&&pp){save(addDoc(collection(db,'bills'),{partnerId:pp.id,no:'',date:today(),due:addDays(today(),pp.terms||30),amount:+st.cost||0,paid:0,open:true,linkKind:'job',linkRef:j.no,note:st.kind+' for '+j.no,created:Date.now()}));updChain(id,c=>{c[+b.dataset.i].billed=true;});}}
   else if(act==='catsel'){S.catSel=id;render();}
   else if(act==='newprod'){S.view='prod';S.pf=blankPf();render();window.scrollTo(0,0);}
   else if(act==='togglevar'){S.open[id]=!S.open[id];render();}
@@ -1075,6 +1211,9 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.id==='attdate'&&t.value){S.date=t.value;S.amonth=t.value.slice(0,7);render();}
   else if(t.id==='aemp'){S.aeid=t.value;S.lopen=false;S.lvf={};loadAttEmp(t.value);render();}
+  else if(t.id==='ptype'){S.ptype=t.value;render();}
+  else if(t.form&&t.form.dataset&&t.form.dataset.form==='bill'){billPrev(t.form,t);}
+  else if(t.form&&t.form.dataset&&t.form.dataset.form==='payment'){if(t.dataset&&t.dataset.pick!==undefined&&S.payform)S.payform.picks[t.dataset.pick]=t.checked;payPrev(t.form);}
   else if(t.id==='lvemp'){S.lvemp=t.value;render();}
   else if(t.id==='lvtype'){S.lvtype=t.value;render();}
   else if(t.form&&t.form.dataset&&t.form.dataset.form==='leave'){lprev(t.form);}
@@ -1131,6 +1270,34 @@ document.addEventListener('submit',async e=>{
       S.jobForm=false;S.editJob=null;S.err='';render();
     }catch(x){S.err='Could not save the job. '+x.message;render();}
     return;
+  }
+  if(kind==='partner'){
+    const name=(d.name||'').trim();
+    if(!name){S.err='Enter the partner name.';render();return;}
+    if(S.partners.some(x=>x.id!==f.dataset.id&&sameName(x.name,name))){S.err='A partner called '+name+' already exists.';render();return;}
+    const base={name,type:d.type||'Supplier',contact:d.contact||'',phone:d.phone||'',supplies:d.supplies||'',terms:d.terms===''||d.terms===undefined?30:+d.terms,lead:d.lead||'',address:d.address||'',notes:d.notes||''};
+    if(f.dataset.id){save(setDoc(doc(db,'partners',f.dataset.id),base,{merge:true}));S.pform=null;}
+    else{const ref=doc(collection(db,'partners'));save(setDoc(ref,{...base,rates:[],credit:0,created:Date.now()}));S.pid=ref.id;S.pform=null;}
+    S.err='';render();return;
+  }
+  if(kind==='bill'){
+    const pp=S.partners.find(x=>x.id===d.partnerId),amt=+d.amount||0;
+    if(!pp||amt<=0){S.err='Enter the bill amount.';render();return;}
+    const lk=d.link||'',gk=lk.startsWith('grn:');
+    save(addDoc(collection(db,'bills'),{partnerId:pp.id,no:d.no||'',date:d.date,due:d.due||'',amount:amt,paid:0,open:true,linkKind:lk?(gk?'grn':'job'):'',linkRef:gk?lk.slice(4):lk,note:d.note||'',created:Date.now()}));
+    S.bform=null;S.err='';render();return;
+  }
+  if(kind==='payment'){
+    const pp=S.partners.find(x=>x.id===d.partnerId),amt=+d.amount||0;
+    if(!pp||amt<=0){S.err='Enter the amount paid.';render();return;}
+    const out=S.bills.filter(b=>b.partnerId===pp.id&&billLeft(b)>=0.005),pick=S.payform&&S.payform.mode==='pick',use=pick?out.filter(b=>S.payform.picks[b.id]):out;
+    if(pick&&!use.length){S.err='Tick the bills this payment covers.';render();return;}
+    const r=allocate(amt,use);
+    if(r.credit>0&&!confirm('This is '+money(r.credit)+' more than '+(pick?'the bills you chose':'you owe')+'. The extra will be kept as a credit with '+pp.name+'. Continue?'))return;
+    r.alloc.forEach(x=>{save(updateDoc(doc(db,'bills',x.bill.id),{paid:increment(x.amt),open:billLeft(x.bill)-x.amt>=0.005}));});
+    save(addDoc(collection(db,'payments'),{partnerId:pp.id,date:d.date,amount:amt,method:d.method||'',ref:d.ref||'',alloc:r.alloc.map(x=>({billId:x.bill.id,no:x.bill.no||'',amt:x.amt})),credit:r.credit,created:Date.now()}));
+    if(r.credit>0)save(updateDoc(doc(db,'partners',pp.id),{credit:increment(r.credit)}));
+    S.payform=null;S.err='';render();return;
   }
   if(kind==='leave'){
     const len=S.llen,e=empById(d.empId),from=d.from,to=len==='full'?d.to:d.from,err=m=>{S.err=m;render();window.scrollTo(0,0);};
