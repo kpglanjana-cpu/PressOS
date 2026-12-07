@@ -254,6 +254,21 @@ main{padding:26px 30px 40px}
 .wb-to{border:2px solid #111}
 .wb-stick{border:2px dashed #777;border-radius:4px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#666;font-size:12px}
 @media print{.noprint{display:none!important}}
+.sheet.a4{max-width:794px;margin:0 auto}
+.sheet.a4 .cols{margin-top:10px;gap:14px}
+.sheet.a4 .prodrow{align-items:start}
+.sheet.a4 table{font-size:12px}
+.sheet.a4 td{padding:3px 0}
+.sheet.a4 .art{max-height:300px;object-fit:contain;background:#fff}
+.sheet.a4 .noart{min-height:140px}
+.sheet.a4 .contents{margin-top:10px;border:1px solid #111;border-radius:6px;padding:7px 10px;font-size:12.5px}
+.sheet.a4 .sfoot{margin-top:10px;padding-top:8px;font-size:12.5px;gap:14px}
+.sheet.a4 .sno{font-size:24px}
+.sheet.a4 .smeta{font-size:12.5px;line-height:1.5}
+.sheet.a4 .wb-stick{height:70px}
+.sheet.a4 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+@page{size:A4;margin:8mm}
+@media print{.sheet.a4{max-width:none;width:100%;font-size:11.5px;page-break-inside:avoid;break-inside:avoid}.sheet.a4 .art{max-height:85mm}.sheet.a4 .sw{width:18px;height:18px}.sheet.a4 .crow{margin-top:4px}.sheet.a4 .sub2{font-size:10.5px}}
 </style>
 </head>
 <body>
@@ -779,7 +794,7 @@ function duePill(j){
 const typeShort=j=>j.ptype==='Offset printing'?'Offset':'Screen';
 function ordRow(j){
   const p=pipeOf(j),st=stageOf(j),i=p.indexOf(st)+1,nx=nextOf(j);
-  return `<tr><td><b class="code">${esc(j.no)}</b></td><td class="ell">${esc(j.customer)} <span class="sub">· ${esc(j.code||j.product||'')}${j.qty?' · '+esc(j.qty):''}</span><br><span class="pill ${j.ptype==='Offset printing'?'warn':''}">${typeShort(j)}</span></td><td>${duePill(j)}</td><td><select class="osel" data-id="${j.id}">${p.map(x=>opt(x,st)).join('')}</select><div class="pbar"><i style="width:${p.length?Math.round(i/p.length*100):0}%"></i></div><div class="sub" style="font-size:11px">${i} of ${p.length}</div></td><td class="r">${nx?`<button class="sm ${nx==='Delivered'?'pri':''}" data-act="onext" data-id="${j.id}">→ ${esc(nx)}</button>`:''}${st==='Ready'?` <button class="sm" data-act="waybill" data-id="${j.id}">Waybill</button>`:''}</td></tr>`;
+  return `<tr><td><b class="code">${esc(j.no)}</b></td><td class="ell">${esc(j.customer)} <span class="sub">· ${esc(j.code||j.product||'')}${j.qty?' · '+esc(j.qty):''}</span><br><span class="pill ${j.ptype==='Offset printing'?'warn':''}">${typeShort(j)}</span></td><td>${duePill(j)}</td><td><select class="osel" data-id="${j.id}">${p.map(x=>opt(x,st)).join('')}</select><div class="pbar"><i style="width:${p.length?Math.round(i/p.length*100):0}%"></i></div><div class="sub" style="font-size:11px">${i} of ${p.length}</div></td><td class="r">${nx?`<button class="sm ${nx==='Delivered'?'pri':''}" data-act="onext" data-id="${j.id}">→ ${esc(nx)}</button>`:''}${st==='Ready'?` <button class="sm" data-act="sheet" data-id="${j.id}">Print sheet</button>`:''}</td></tr>`;
 }
 function ordCard(j){
   const nx=nextOf(j);
@@ -809,28 +824,11 @@ function ordersView(){
   const board=PHASES.map(ph=>{const cs=rows.filter(j=>phaseOf(stageOf(j))===ph);return `<div class="bcol"><div class="between" style="margin-bottom:8px"><b>${ph}</b><span class="sub">${cs.length}</span></div>${cs.map(ordCard).join('')||'<div class="sub">Nothing here</div>'}</div>`;}).join('');
   return `<div class="grid4"><div class="stat"><span>Open orders</span><b>${open.length}</b></div><div class="stat tc-b"><span>Overdue</span><b>${overdue.length}</b></div><div class="stat tc-w"><span>Due in 3 days</span><b>${soon.length}</b></div><div class="stat tc-p"><span>Ready to ship</span><b>${ready.length}</b></div></div>
   <div class="card"><h2><span>Orders <span class="sub">· ${rows.length}</span></span><span class="seg"><button class="${S.oview==='list'?'on':''}" data-act="oview" data-id="list">List</button><button class="${S.oview==='board'?'on':''}" data-act="oview" data-id="board">Board</button></span></h2>
-  <div class="filters"><input id="q" placeholder="Search job, customer, product" value="${esc(S.q)}"><select id="ocust"><option value="">All customers</option>${custs.map(c=>opt(c,S.ocust)).join('')}</select><select id="odue"><option value="">Any due date</option><option value="late" ${S.odue==='late'?'selected':''}>Overdue</option><option value="week" ${S.odue==='week'?'selected':''}>This week</option></select></div>
-  <div class="chips2">${tchip('','All types')}${tchip('Screen printing','Screen printing')}${tchip('Offset printing','Offset printing')}</div>
-  <div class="chips2">${pchip('','Any phase')}${PHASES.map(p=>pchip(p,p)).join('')}${pchip('Delivered','Delivered')}</div>
+  <div class="filters"><input id="q" placeholder="Search job, customer, product" value="${esc(S.q)}"><select id="ocust"><option value="">All customers</option>${custs.map(c=>opt(c,S.ocust)).join('')}</select><select id="otype"><option value="">All order types</option><option value="Screen printing" ${S.otype==='Screen printing'?'selected':''}>Screen printed</option><option value="Offset printing" ${S.otype==='Offset printing'?'selected':''}>Offset printed</option></select><select id="odue"><option value="">Any due date</option><option value="late" ${S.odue==='late'?'selected':''}>Overdue</option><option value="week" ${S.odue==='week'?'selected':''}>This week</option></select></div>
   ${rows.length?(S.oview==='board'?`<div class="board">${board}</div>`:`<table class="tbl"><colgroup><col style="width:84px"><col><col style="width:92px"><col style="width:176px"><col style="width:190px"></colgroup><thead><tr><th>Job</th><th>Customer and product</th><th>Due</th><th>Stage</th><th></th></tr></thead><tbody>${rows.map(ordRow).join('')}</tbody></table>`):'<div class="empty">No orders match. Create jobs on the Jobs page and they appear here.</div>'}</div>
   <div class="two"><div class="card"><h2><span>Workload ahead <span class="sub">· orders due</span></span></h2><div class="bars">${wk.map(x=>`<div class="bar1"><span class="sub">${x.n}</span><i style="height:${Math.round(x.n/mx*100)}%;${x.l==='Overdue'?'background:var(--bad)':''}"></i></div>`).join('')}</div><div class="bars lbl">${wk.map(x=>`<span class="sub">${x.l}</span>`).join('')}</div><div class="sub" style="margin-top:8px">Pieces due: ${wk.slice(1).map(x=>x.l+' '+money(x.pcs)).slice(0,2).join(' · ')}</div></div>
   <div class="card"><h2><span>How you're doing <span class="sub">· last 90 days</span></span></h2><div class="grid2"><div class="stat"><span>Delivered on time</span><b>${onT===null?'—':onT+'%'}</b></div><div class="stat"><span>Average turnaround</span><b>${avgT===null?'—':(+avgT.toFixed(1))+' days'}</b></div></div>${dl.length?'':'<div class="sub" style="margin-top:8px">These fill in once orders are marked Delivered.</div>'}<div class="sub" style="margin:12px 0 4px"><b>At risk</b> · due within 3 days and less than half way</div>${risk.length?risk.map(j=>`<div class="row"><span><b>${esc(j.no)}</b> <span class="sub">${esc(j.customer)}</span></span><span>${duePill(j)} <span class="pill warn">${esc(stageOf(j))}</span></span></div>`).join(''):'<div class="sub">Nothing at risk right now.</div>'}</div></div>`;
 }
-function waybillView(){
-  const j=S.jobs.find(x=>x.id===S.waybill);if(!j){S.waybill=null;return '';}
-  const b=S.biz||{},desc=[j.product,j.size,j.color,j.gsm?j.gsm+' gsm':''].filter(Boolean).join(', ');
-  const dt=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
-  const lines=(t)=>String(t||'').split('\n').map(esc).join('<br>');
-  return `<div class="sheetwrap"><div class="noprint bar" style="flex-wrap:wrap"><button data-act="closewaybill">Back</button><button class="pri" data-act="print">Print waybill</button><button data-act="bizedit">Our details</button></div>
-  ${(S.bizform||!b.name)?`<div class="noprint card"><h2><span>Our details</span></h2>${b.name?'':'<div class="sub" style="margin-bottom:8px">Add your business name, address, and phone. They print on every waybill.</div>'}<form class="form" data-form="biz"><div><label>Business name</label><input name="name" value="${esc(b.name||'')}" required></div><div><label>Address</label><input name="addr" value="${esc(b.addr||'')}"></div><div><label>Phone</label><input name="phone" value="${esc(b.phone||'')}"></div><div><button class="pri">Save</button></div></form></div>`:''}
-  <div class="noprint card" style="padding:12px 16px"><div class="form"><div><label>Packages</label><input data-wb="packs" type="number" min="1" value="${esc(j.packs||'')}"></div><div><label>Courier</label><input data-wb="courier" value="${esc(j.courier||'')}" placeholder="PickMe"></div><div><label>Handling note</label><input data-wb="hnote" value="${esc(j.hnote||'')}"></div><div><label>Tracking number</label><input data-wb="tracking" value="${esc(j.tracking||'')}"></div><div><button class="sm pri" data-act="wbtrack" ${j.trackAdded?'disabled':''}>${j.trackAdded?'Added to Deliveries':'Add to Deliveries'}</button></div></div></div>
-  <div class="sheet"><div class="shead"><div><div class="sub2">DELIVERY NOTE · WAYBILL</div><div class="sno">${esc(j.no)}</div></div><div class="smeta"><div>Date: ${dt}</div><div>Courier: ${esc(j.courier||'')||'________'}</div><div>Packages: ${esc(j.packs||'')||'____'}</div></div></div>
-  <div class="cols" style="margin-top:14px"><div class="wb-box"><div class="sub2">FROM (SENDER)</div><div style="font-size:15px;font-weight:700">${esc(b.name||'')}</div><div>${lines(b.addr)}</div><div>${b.phone?'Phone: '+esc(b.phone):''}</div></div>
-  <div class="wb-box wb-to"><div class="sub2">TO (CUSTOMER)</div><div style="font-size:16px;font-weight:700">${esc(j.customer||'')}</div><div>${lines(j.addr)}</div><div>${j.ph1?'Phone 1: '+esc(j.ph1):''}</div><div>${j.ph2?'Phone 2: '+esc(j.ph2):''}</div></div></div>
-  <div style="margin-top:14px"><div class="sub2">CONTENTS</div><table class="kv"><thead><tr><td><b>Item</b></td><td><b>Code</b></td><td style="text-align:right"><b>Quantity</b></td></tr></thead><tbody><tr><td>${esc(desc)}</td><td>${esc(j.code||'')}</td><td style="text-align:right">${j.qty?esc(j.qty)+' pcs':''}</td></tr></tbody></table>${j.hnote?`<div style="margin-top:8px"><span class="sub2">Handling note:</span> ${esc(j.hnote)}</div>`:''}</div>
-  <div class="cols" style="margin-top:18px;align-items:end"><div style="line-height:2.2">Sender signature: ______________________<br>Received by: ________________ Date: ________</div><div class="wb-stick"><div>Tracking barcode sticker</div><div style="font-size:11px">stick here · about 70 x 30 mm</div></div></div></div></div>`;
-}
-
 const ICONS={
 print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',
 dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
@@ -854,7 +852,6 @@ function render(){
   const el=document.getElementById('app');
   if(!S.user){el.innerHTML='<div class="loginwrap">'+loginView()+'</div>';return;}
   if(S.sheet){const h=sheetView();if(h){el.innerHTML=h;return;}}
-  if(S.waybill){const h=waybillView();if(h){el.innerHTML=h;return;}}
   const nav=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['grn','GRNs','dl'],['orders','Orders','list'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]]];
   const H={
     home:['Shop control · all-in-one','Overview','Live overview of your people, materials, and returns.',`<button class="pri" data-act="nav" data-v="emp">+ Add employee</button><button data-act="nav" data-v="att">Mark attendance</button>`],
@@ -867,7 +864,7 @@ function render(){
     stock:['Warehouse','Stock','What you hold in your warehouse, counted by stage.',`<button class="pri" data-act="newstock">+ Receive or adjust stock</button>`],
     grn:['Warehouse','Goods received','Every delivery into your warehouse, with its GRN number.',`<button class="pri" data-act="newgrn">+ New GRN</button>`],
     prod:['Production','Products','Tick variations, add sizes and colors, and PressOS builds every variant with its own code.',`<button data-act="newcat">+ Category</button><button class="pri" data-act="newprod">+ Add product</button>`],
-    jobs:['Production','Jobs','Enter each job here. Print its production sheet and its courier waybill.',`<button class="pri" data-act="newjob">+ New job</button>`],
+    jobs:['Production','Jobs','Enter each job here. Print its production sheet and waybill together on one A4 page.',`<button class="pri" data-act="newjob">+ New job</button>`],
     del:['Production','Deliveries','Track dispatches and tracking numbers.']}[S.view];
   const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,grn:grnView,partners:partnersView,orders:ordersView}[S.view]();
   const y0=window.scrollY||0,nv0=document.querySelector('.navs'),ns0=nv0?nv0.scrollTop:0;
@@ -910,7 +907,7 @@ function jobsView(){
   const form=(S.jobForm||ej)?`<div class="card"><h2><span>${ej?'Edit '+esc(ej.no):'New job'}</span></h2>${jobForm(ej||{})}</div>`:'';
   const list=[...S.jobs].sort((a,b)=>(a.status==='Delivered')-(b.status==='Delivered')||(a.due||'9').localeCompare(b.due||'9'));
   return form+`<div class="card"><h2><span>Jobs (${list.length})</span></h2>
-  ${list.length?list.map(j=>`<div class="row"><div><b>${esc(j.no)}</b> · ${esc(j.customer)}<div class="sub">${j.code?'<b>'+esc(j.code)+'</b> · ':''}${j.cat?esc(j.cat)+' · ':''}${esc(j.product)}${j.size?' · '+esc(j.size):''}${j.color?' · '+esc(j.color):''}${j.qty?' · '+esc(j.qty)+' pcs':''} · ${esc(j.ptype)}${j.assignee?' · '+esc(j.assignee):''}</div></div><div class="opts">${j.due?`<span class="pill ${j.status!=='Delivered'&&j.due<t?'bad':''}">Due ${esc(j.due)}</span>`:''}<span class="pill ${stageOf(j)==='Delivered'?'ok':''}">${esc(stageOf(j))}</span><button class="sm" data-act="sheet" data-id="${j.id}">Production sheet</button><button class="sm" data-act="waybill" data-id="${j.id}">Waybill</button><button class="sm" data-act="editjob" data-id="${j.id}">Edit</button><button class="sm del" data-act="deljob" data-id="${j.id}">Delete</button></div></div>`).join(''):'<div class="empty">No jobs yet. Click New job to create the first one.</div>'}</div>`;
+  ${list.length?list.map(j=>`<div class="row"><div><b>${esc(j.no)}</b> · ${esc(j.customer)}<div class="sub">${j.code?'<b>'+esc(j.code)+'</b> · ':''}${j.cat?esc(j.cat)+' · ':''}${esc(j.product)}${j.size?' · '+esc(j.size):''}${j.color?' · '+esc(j.color):''}${j.qty?' · '+esc(j.qty)+' pcs':''} · ${esc(j.ptype)}${j.assignee?' · '+esc(j.assignee):''}</div></div><div class="opts">${j.due?`<span class="pill ${j.status!=='Delivered'&&j.due<t?'bad':''}">Due ${esc(j.due)}</span>`:''}<span class="pill ${stageOf(j)==='Delivered'?'ok':''}">${esc(stageOf(j))}</span><button class="sm" data-act="sheet" data-id="${j.id}">Print sheet and waybill</button><button class="sm" data-act="editjob" data-id="${j.id}">Edit</button><button class="sm del" data-act="deljob" data-id="${j.id}">Delete</button></div></div>`).join(''):'<div class="empty">No jobs yet. Click New job to create the first one.</div>'}</div>`;
 }
 function delView(){
   const t=today(),q=S.q.toLowerCase();
@@ -921,6 +918,7 @@ function delView(){
   ${list.length?list.map(d=>`<div class="row"><div><b>${esc(d.tracking)}</b> · ${esc(d.customer)}<div class="sub">${esc(d.carrier||'No carrier')}${d.job?' · Job '+esc(d.job):''}${d.sent?' · sent '+esc(d.sent):''}${d.notes?' · '+esc(d.notes):''}</div></div><div class="opts">${slow(d)?'<span class="pill bad">Taking long</span>':''}<select class="dsel" data-id="${d.id}">${DS.map(x=>opt(x,d.status)).join('')}</select><button class="sm del" data-act="deldel" data-id="${d.id}">Delete</button></div></div>`).join(''):'<div class="empty">No deliveries found.</div>'}</div>`;
 }
 const cmyk=s=>{const m=/C\s*(\d+)\D+M\s*(\d+)\D+Y\s*(\d+)\D+K\s*(\d+)/i.exec(s);if(!m)return '';const [c,mm,y,k]=m.slice(1).map(n=>+n/100);const h=v=>Math.round(255*(1-v)*(1-k)).toString(16).padStart(2,'0');return '#'+h(c)+h(mm)+h(y);};
+const BIZ={name:'CM Packaging Pvt Ltd',addr:'Udumulla Road, Mulleriyawa.',phones:['011 7110 602','077 477 4198']};
 function sheetView(){
   const j=S.jobs.find(x=>x.id===S.sheet);
   if(!j){S.sheet=null;return '';}
@@ -928,14 +926,22 @@ function sheetView(){
   const rows=(sc?[['Code',j.code],['Category',j.cat],['Product',j.product],['Size',j.size],['Color',j.color],['Material',j.material],['GSM',j.gsm],['Quantity',j.qty],['Sizes',j.sizes],['Print position',j.pos],['Print size',j.psize],['Sides',j.sides],['Ink type',j.ink],['Mesh count',j.mesh],['Cure',j.cure],['Finishing',j.finishing]]:[['Code',j.code],['Category',j.cat],['Product',j.product],['Finished size',j.size],['Color',j.color],['Quantity',j.qty],['Sides',j.sides],['Paper stock',j.material],['GSM',j.gsm],['Press sheet',j.sheet],['Ups per sheet',j.ups],['Sheets to run',j.sheets],['Plates and color order',j.plates],['Finishing',j.finishing]]).filter(r=>r[1]);
   const checks=sc?['Screen ready','Test print OK','Printed','Cured','QC passed']:['Plates made','Proof approved','Printed','Coated','Cut and folded','QC passed'];
   const cols=(j.colors||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|').map(x=>x.trim());const hex=p.find(x=>/^#[0-9a-f]{3,8}$/i.test(x))||cmyk(p[1]||'');return {n:p[0],c:(p[1]&&!/^#/.test(p[1]))?p[1]:'',hex};});
-  return `<div class="sheetwrap"><div class="noprint bar"><button data-act="closesheet">Back to jobs</button><button class="pri" data-act="print">Print sheet</button></div>
-  <div class="sheet"><div class="shead"><div><div class="sub2">Production sheet · ${esc(j.ptype)}</div><div class="sno">${esc(j.no)}</div></div>
-  <div class="smeta"><div>Customer: ${esc(j.customer)}</div><div>Due: ${esc(j.due||'Not set')}</div><div>Assigned to: ${esc(j.assignee||'Not assigned')}</div></div></div>
-  <div class="cols"><div><div class="sub2">Product details</div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
-  <div class="sub2" style="margin-top:14px">Printing colors</div>${cols.length?cols.map(c=>`<div class="crow"><i class="sw" style="background:${c.hex||'repeating-linear-gradient(45deg,#ddd,#ddd 4px,#fff 4px,#fff 8px)'}"></i><span>${esc(c.n)} <span class="sub2">${esc(c.c)}</span></span></div>`).join(''):'<div class="sub2">No colors listed.</div>'}
-  ${j.notes?`<div class="sub2" style="margin-top:14px">Special instructions</div><div>${esc(j.notes)}</div>`:''}</div>
+  const dt=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+  const lines=t=>String(t||'').split('\n').map(esc).join('<br>');
+  const desc=[j.product,j.size,j.color,j.gsm?j.gsm+' gsm':''].filter(Boolean).join(', ');
+  return `<div class="sheetwrap"><div class="noprint bar" style="flex-wrap:wrap"><button data-act="closesheet">Back to jobs</button><button class="pri" data-act="print">Print (A4)</button></div>
+  <div class="noprint card" style="padding:12px 16px"><div class="form"><div><label>Packages</label><input data-wb="packs" type="number" min="1" value="${esc(j.packs||'')}"></div><div><label>Courier</label><input data-wb="courier" value="${esc(j.courier||'')}" placeholder="PickMe"></div><div><label>Handling note</label><input data-wb="hnote" value="${esc(j.hnote||'')}"></div><div><label>Tracking number</label><input data-wb="tracking" value="${esc(j.tracking||'')}"></div><div><button class="sm pri" data-act="wbtrack" ${j.trackAdded?'disabled':''}>${j.trackAdded?'Added to Deliveries':'Add to Deliveries'}</button></div></div></div>
+  <div class="sheet a4"><div class="shead"><div><div class="sub2">PRODUCTION SHEET AND WAYBILL · ${esc(j.ptype)}</div><div class="sno">${esc(j.no)}</div></div>
+  <div class="smeta"><div>Date: ${dt}</div><div>Due: ${esc(j.due||'Not set')}</div><div>Assigned to: ${esc(j.assignee||'Not assigned')}</div><div>Courier: ${esc(j.courier||'')||'________'} · Packages: ${esc(j.packs||'')||'____'}</div></div></div>
+  <div class="cols wbrow"><div class="wb-box"><div class="sub2">FROM (SENDER)</div><div style="font-size:14px;font-weight:700">${esc(BIZ.name)}</div><div>${esc(BIZ.addr)}</div><div>Tel: ${BIZ.phones.map(esc).join(' / ')}</div></div>
+  <div class="wb-box wb-to"><div class="sub2">TO (CUSTOMER)</div><div style="font-size:14px;font-weight:700">${esc(j.customer||'')}</div><div>${lines(j.addr)}</div><div>${[j.ph1,j.ph2].filter(Boolean).map(esc).join(' / ')?'Tel: '+[j.ph1,j.ph2].filter(Boolean).map(esc).join(' / '):''}</div></div></div>
+  <div class="cols prodrow"><div><div class="sub2">Product details</div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
+  <div class="sub2" style="margin-top:8px">Printing colors</div>${cols.length?cols.map(c=>`<div class="crow"><i class="sw" style="background:${c.hex||'repeating-linear-gradient(45deg,#ddd,#ddd 4px,#fff 4px,#fff 8px)'}"></i><span>${esc(c.n)} <span class="sub2">${esc(c.c)}</span></span></div>`).join(''):'<div class="sub2">No colors listed.</div>'}
+  ${j.notes?`<div class="sub2" style="margin-top:8px">Special instructions</div><div>${lines(j.notes)}</div>`:''}</div>
   <div><div class="sub2">Artwork</div>${j.art?`<img class="art" src="${j.art}" alt="Artwork">`:'<div class="art noart">No artwork uploaded</div>'}</div></div>
-  <div class="sfoot">${checks.map(c=>`<span>&#9744; ${c}</span>`).join('')}<span class="sub2">Checked by __________</span></div></div></div>`;
+  <div class="contents"><div class="sub2">CONTENTS OF PARCEL</div><div><b>${esc(desc)}</b>${j.code?' · '+esc(j.code):''}${j.qty?' · '+esc(j.qty)+' pcs':''}${j.packs?' · '+esc(j.packs)+' package'+(+j.packs===1?'':'s'):''}</div>${j.hnote?`<div><span class="sub2">Handling note:</span> ${esc(j.hnote)}</div>`:''}</div>
+  <div class="sfoot">${checks.map(c=>`<span>&#9744; ${c}</span>`).join('')}<span class="sub2">Checked by __________</span></div>
+  <div class="cols signrow"><div style="line-height:2">Sender signature: ____________________<br>Received by: ______________ Date: ________</div><div class="wb-stick"><div>Tracking barcode sticker</div><div style="font-size:11px">stick here · about 70 x 30 mm</div></div></div></div></div>`;
 }
 function shrink(file,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,(max||900)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8));};im.onerror=rej;im.src=URL.createObjectURL(file);});}
 async function nextNo(k){return runTransaction(db,async t=>{const r=doc(db,'meta','counters');const sn=await t.get(r);const n=(sn.exists()?sn.data()[k]||0:0)+1;t.set(r,{[k]:n},{merge:true});return n;});}
@@ -1283,10 +1289,8 @@ document.addEventListener('click',e=>{
   else if(act==='otype'){S.otype=id;render();}
   else if(act==='ophase'){S.ophase=id;render();}
   else if(act==='oview'){S.oview=id;render();}
-  else if(act==='waybill'){S.waybill=id;S.bizform=false;render();window.scrollTo(0,0);}
-  else if(act==='closewaybill'){S.waybill=null;render();}
-  else if(act==='bizedit'){S.bizform=!S.bizform;render();}
-  else if(act==='wbtrack'){const j=S.jobs.find(x=>x.id===S.waybill);if(j&&(j.tracking||'').trim()&&!j.trackAdded){save(addDoc(collection(db,'deliveries'),{tracking:j.tracking.trim(),carrier:j.courier||'',customer:j.customer||'',job:j.no,sent:today(),status:'Dispatched',notes:'From waybill',created:Date.now()}));save(updateDoc(doc(db,'jobs',j.id),{trackAdded:true}));j.trackAdded=true;render();}}
+  else if(act==='waybill'){S.sheet=id;render();window.scrollTo(0,0);}
+      else if(act==='wbtrack'){const j=S.jobs.find(x=>x.id===S.sheet);if(j&&(j.tracking||'').trim()&&!j.trackAdded){save(addDoc(collection(db,'deliveries'),{tracking:j.tracking.trim(),carrier:j.courier||'',customer:j.customer||'',job:j.no,sent:today(),status:'Dispatched',notes:'From waybill',created:Date.now()}));save(updateDoc(doc(db,'jobs',j.id),{trackAdded:true}));j.trackAdded=true;render();}}
   else if(act==='catsel'){S.catSel=id;render();}
   else if(act==='newprod'){S.view='prod';S.pf=blankPf();render();window.scrollTo(0,0);}
   else if(act==='togglevar'){S.open[id]=!S.open[id];render();}
@@ -1317,9 +1321,10 @@ document.addEventListener('change',e=>{
   else if(t.id==='aemp'){S.aeid=t.value;S.lopen=false;S.lvf={};loadAttEmp(t.value);render();}
   else if(t.id==='ptype'){S.ptype=t.value;render();}
   else if(t.classList&&t.classList.contains('osel')){const j=S.jobs.find(x=>x.id===t.dataset.id);if(j&&t.value!==stageOf(j))setStage(j,t.value);}
+  else if(t.id==='otype'){S.otype=t.value;render();}
   else if(t.id==='ocust'){S.ocust=t.value;render();}
   else if(t.id==='odue'){S.odue=t.value;render();}
-  else if(t.dataset&&t.dataset.wb&&S.waybill){const j=S.jobs.find(x=>x.id===S.waybill);if(j){const k=t.dataset.wb;j[k]=t.value;save(updateDoc(doc(db,'jobs',j.id),{[k]:t.value}));}}
+  else if(t.dataset&&t.dataset.wb&&S.sheet){const j=S.jobs.find(x=>x.id===S.sheet);if(j){const k=t.dataset.wb;j[k]=t.value;save(updateDoc(doc(db,'jobs',j.id),{[k]:t.value}));}}
   else if(t.form&&t.form.dataset&&t.form.dataset.form==='bill'){billPrev(t.form,t);}
   else if(t.form&&t.form.dataset&&t.form.dataset.form==='payment'){if(t.dataset&&t.dataset.pick!==undefined&&S.payform)S.payform.picks[t.dataset.pick]=t.checked;payPrev(t.form);}
   else if(t.id==='lvemp'){S.lvemp=t.value;render();}
