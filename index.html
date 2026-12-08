@@ -779,13 +779,14 @@ function partnersView(){
 
 const PIPE={
  'Screen printing':['New','Artwork in progress','Artwork confirmed','Tracing in progress','Screen ready','In production','Ready','Delivered'],
- 'Offset printing':['New','Artwork in progress','Artwork confirmed','Plate in progress','Plate confirmed','In production','Customer confirmed','Printing finished','Sent to laminating','Lamination ready','Sent to foiling','Foiling ready','Sent to die cutting','Die cutting ready','Received in warehouse','In pasting','Ready','Delivered']};
-const OPTK={'Sent to laminating':'lam','Lamination ready':'lam','Sent to foiling':'foil','Foiling ready':'foil','Sent to die cutting':'die','Die cutting ready':'die','In pasting':'paste'};
+ 'Offset printing':['New','Artwork in progress','Plate in progress','Printing','Printing finished','Sent to laminating','Lamination ready','Sent to foiling','Foiling ready','Sent to die cutting','Die cutting ready','Received in warehouse','In pasting','Ready','Delivered']};
+const OPTK={};
 const EXTRAS=[['lam','Laminating'],['foil','Foiling'],['die','Die cutting'],['paste','Pasting']];
 const PHASES=['Artwork','Screens and plates','Printing','Finishing','Ready'];
-const PHASE_OF={'New':'Artwork','Artwork in progress':'Artwork','Artwork confirmed':'Artwork','Tracing in progress':'Screens and plates','Screen ready':'Screens and plates','Plate in progress':'Screens and plates','Plate confirmed':'Screens and plates','In production':'Printing','Customer confirmed':'Printing','Printing finished':'Printing','Sent to laminating':'Finishing','Lamination ready':'Finishing','Sent to foiling':'Finishing','Foiling ready':'Finishing','Sent to die cutting':'Finishing','Die cutting ready':'Finishing','Received in warehouse':'Finishing','In pasting':'Finishing','Ready':'Ready','Delivered':'Delivered'};
+const PHASE_OF={'New':'Artwork','Artwork in progress':'Artwork','Artwork confirmed':'Artwork','Tracing in progress':'Screens and plates','Screen ready':'Screens and plates','Plate in progress':'Screens and plates','Plate confirmed':'Screens and plates','In production':'Printing','Printing':'Printing','Customer confirmed':'Printing','Printing finished':'Printing','Sent to laminating':'Finishing','Lamination ready':'Finishing','Sent to foiling':'Finishing','Foiling ready':'Finishing','Sent to die cutting':'Finishing','Die cutting ready':'Finishing','Received in warehouse':'Finishing','In pasting':'Finishing','Ready':'Ready','Delivered':'Delivered'};
 const pipeOf=j=>{const b=PIPE[j.ptype]||PIPE['Screen printing'],ex=j.extras||[];return b.filter(s=>!OPTK[s]||ex.includes(OPTK[s]));};
-const stageOf=j=>j.status||'New';
+const OLD_OFFSET={'Artwork confirmed':'Artwork in progress','Plate confirmed':'Plate in progress','In production':'Printing','Customer confirmed':'Printing'};
+const stageOf=j=>{const s=j.status||'New';return j.ptype==='Offset printing'&&OLD_OFFSET[s]?OLD_OFFSET[s]:s;};
 const phaseOf=s=>PHASE_OF[s]||'Artwork';
 const isOpen=j=>stageOf(j)!=='Delivered';
 const dueDays=j=>j.due?Math.round((new Date(j.due+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5):null;
@@ -891,7 +892,7 @@ const JS=['New','In production','Ready','Delivered'];
 const DS=['Dispatched','In transit','Delivered','Returned'];
 const JOBF=[['code','Product code (type to auto-fill)','text',0,0,0,'dl-stock'],['ptype','Order type','sel',['Screen printing','Offset printing']],['customer','Customer','text',0,1],['cat','Category','cat'],['product','Product','text',0,1,0,'dl-product'],['size','Size','text',0,0,0,'dl-size'],['color','Color','text',0,0,0,'dl-color'],['gsm','GSM (optional)','text',0,0,0,'dl-gsm'],['qty','Quantity','number'],['material','Material or paper','text'],['sides','Sides','sel',['Single sided','Double sided']],['finishing','Finishing','text'],['due','Due date','date'],['assignee','Assigned to','assign'],['addr','Customer delivery address','area'],['ph1','Customer phone 1','text'],['ph2','Customer phone 2','text'],['packs','Packages','number'],['hnote','Handling note','text'],
 ['pos','Print position','text',0,0,'screen'],['psize','Print size','text',0,0,'screen'],['sizes','Sizes breakdown','text',0,0,'screen'],['ink','Ink type','text',0,0,'screen'],['mesh','Mesh count','text',0,0,'screen'],['cure','Cure','text',0,0,'screen'],
-['sheet','Press sheet size','text',0,0,'offset'],['ups','Ups per sheet','text',0,0,'offset'],['sheets','Sheets to run (with waste)','text',0,0,'offset'],['plates','Plates and color order','text',0,0,'offset'],
+['fsize','Full sheet size','text',0,0,'offset'],['fcount','Full sheet count','number',0,0,'offset'],['csize','Cut sheet size','text',0,0,'offset'],['ccount','Cut sheet count','number',0,0,'offset'],['cutter','Cutter size (bag size, fills automatically)','text',0,0,'offset'],
 ['colors','Printing colors, one per line: name | code | optional #hex','area'],['notes','Special instructions','area'],['art','Artwork image (JPG or PNG)','file']];
 const DELF=[['tracking','Tracking number','text',0,1],['carrier','Carrier or courier','text'],['customer','Customer','text',0,1],['job','Job number','text'],['sent','Dispatch date','date'],['status','Status','sel',DS],['notes','Notes','text']];
 
@@ -916,6 +917,7 @@ function jobForm(j){
   ${F('code','Product code (type the code)')}${F('product','or Product name (type or pick)',1)}
   ${F('size','Size (fills automatically)')}${F('color','Color (fills automatically)')}
   ${F('qty','Quantity')}${F('sides','Single or double side')}
+  ${['fsize','fcount','csize','ccount','cutter'].map(n=>F(n)).join('')}
   ${F('colors','Printing colors, one per line: name | code | optional #hex')}
   ${F('due','Due date')}
   ${H('2. Customer details')}
@@ -926,8 +928,8 @@ function jobForm(j){
   ${F('notes','Special instructions')}
   ${F('art','Artwork image (JPG or PNG)')}
   <details class="full"><summary style="cursor:pointer;font-weight:600">More options (optional)</summary><div class="form" style="margin-top:10px">
-  ${['gsm','material','finishing','assignee','pos','psize','sizes','ink','mesh','cure','sheet','ups','sheets','plates'].map(n=>F(n)).join('')}
-  <div class="full g-offset"><label>Steps this order needs (offset only)</label><div class="opts">${EXTRAS.map(([k,l])=>`<label class="chk" style="margin:0"><input type="checkbox" name="x_${k}" ${(j.extras||[]).includes(k)?'checked':''}> ${l}</label>`).join('')}</div></div></div></details>
+  ${['gsm','material','finishing','assignee','pos','psize','sizes','ink','mesh','cure'].map(n=>F(n)).join('')}
+  </div></details>
   <datalist id="dl-product"></datalist><datalist id="dl-size"></datalist><datalist id="dl-color"></datalist><datalist id="dl-gsm"></datalist>
   <div class="full"><button class="pri">${j.id?'Save job':'Create job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form>`;
 }
@@ -954,7 +956,7 @@ function sheetView(){
   const j=S.jobs.find(x=>x.id===S.sheet);
   if(!j){S.sheet=null;return '';}
   const sc=j.ptype==='Screen printing';
-  const rows=(sc?[['Code',j.code],['Category',j.cat],['Product',j.product],['Size',j.size],['Color',j.color],['Material',j.material],['GSM',j.gsm],['Quantity',j.qty],['Sizes',j.sizes],['Print position',j.pos],['Print size',j.psize],['Sides',j.sides],['Ink type',j.ink],['Mesh count',j.mesh],['Cure',j.cure],['Finishing',j.finishing]]:[['Code',j.code],['Category',j.cat],['Product',j.product],['Finished size',j.size],['Color',j.color],['Quantity',j.qty],['Sides',j.sides],['Paper stock',j.material],['GSM',j.gsm],['Press sheet',j.sheet],['Ups per sheet',j.ups],['Sheets to run',j.sheets],['Plates and color order',j.plates],['Finishing',j.finishing]]).filter(r=>r[1]);
+  const rows=(sc?[['Code',j.code],['Category',j.cat],['Product',j.product],['Size',j.size],['Color',j.color],['Material',j.material],['GSM',j.gsm],['Quantity',j.qty],['Sizes',j.sizes],['Print position',j.pos],['Print size',j.psize],['Sides',j.sides],['Ink type',j.ink],['Mesh count',j.mesh],['Cure',j.cure],['Finishing',j.finishing]]:[['Product',j.product],['Code',j.code],['Color',j.color],['Quantity',j.qty],['Sides',j.sides],['Full sheet size',j.fsize],['Full sheet count',j.fcount],['Cut sheet size',j.csize],['Cut sheet count',j.ccount],['Cutter size (bag size)',j.cutter||j.size]]).filter(r=>r[1]);
   const checks=sc?['Screen ready','Test print OK','Printed','Cured','QC passed']:['Plates made','Proof approved','Printed','Coated','Cut and folded','QC passed'];
   const cols=(j.colors||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split('|').map(x=>x.trim());const hex=p.find(x=>/^#[0-9a-f]{3,8}$/i.test(x))||cmyk(p[1]||'');return {n:p[0],c:(p[1]&&!/^#/.test(p[1]))?p[1]:'',hex};});
   const dt=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -1138,7 +1140,7 @@ function pickProduct(f){
   if(!p){e.code.value='';return;}
   const one=(re,cur)=>{const v=tvals(p,re);return v.length===1?v[0]:(v.includes(cur)?cur:'');};
   e.size.value=one(/size/i,e.size.value);e.color.value=one(/colou?r/i,e.color.value);e.gsm.value=one(/gsm/i,e.gsm.value);
-  syncCode(f);
+  syncCode(f);if(e.cutter)e.cutter.value=e.size.value;
 }
 
 const STAGES=['Blank textile bags','Die-cut sheets','Blank pasted bags','Finished bags','Office supplies'];
@@ -1391,10 +1393,10 @@ document.addEventListener('change',e=>{
   else if(t.name==='ptype'){t.form.dataset.t=t.value;}
   else if(t.name==='code'&&t.form&&t.form.dataset.form==='job'){
     const v=findCode(t.value);
-    if(v){const e=t.form.elements;e.cat.value=v.p.cat||'';e.product.value=v.product;e.size.value=v.size;e.color.value=v.color;e.gsm.value=v.gsm;if(v.p.material&&!e.material.value)e.material.value=v.p.material;lists(t.form,true);}
+    if(v){const e=t.form.elements;e.cat.value=v.p.cat||'';e.product.value=v.product;e.size.value=v.size;if(e.cutter)e.cutter.value=v.size;e.color.value=v.color;e.gsm.value=v.gsm;if(v.p.material&&!e.material.value)e.material.value=v.p.material;lists(t.form,true);}
   }
   else if(t.name==='product'&&t.form&&t.form.dataset.form==='job'){pickProduct(t.form);}
-  else if((t.name==='size'||t.name==='color')&&t.form&&t.form.dataset.form==='job'){syncCode(t.form);}
+  else if((t.name==='size'||t.name==='color')&&t.form&&t.form.dataset.form==='job'){syncCode(t.form);if(t.name==='size'&&t.form.elements.cutter)t.form.elements.cutter.value=t.value;}
   else if(t.classList.contains('jsel')){save(updateDoc(doc(db,'jobs',t.dataset.id),{status:t.value}));}
   else if(t.classList.contains('dsel')){save(updateDoc(doc(db,'deliveries',t.dataset.id),{status:t.value}));}
   else if(t.classList.contains('ssel')){updChain(t.dataset.id,c=>{c[+t.dataset.i].status=t.value;});}
@@ -1420,7 +1422,7 @@ document.addEventListener('submit',async e=>{
     if(d.art&&d.art.size){try{d.art=await shrink(d.art);}catch(x){S.err='Could not read that image. Try a JPG or PNG.';render();return;}}else{delete d.art;}
     if(d.code){const v0=findCode(d.code);d.code=v0?v0.code:d.code.trim();}
     else{const v=allVariants().find(x=>x.product===d.product&&x.size===(d.size||'')&&x.color===(d.color||'')&&dg(x.gsm)===dg(d.gsm));if(v)d.code=v.code;}
-    d.extras=['lam','foil','die','paste'].filter(k=>d['x_'+k]);['lam','foil','die','paste'].forEach(k=>{delete d['x_'+k];});
+    
     try{
       if(f.dataset.id){save(setDoc(doc(db,'jobs',f.dataset.id),d,{merge:true}));}
       else{const n=await nextNo('job');save(addDoc(collection(db,'jobs'),{...d,no:'JOB-'+String(n).padStart(4,'0'),status:'New',hist:[{s:'New',at:Date.now()}],created:Date.now()}));}
