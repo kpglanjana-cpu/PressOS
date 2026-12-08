@@ -271,7 +271,10 @@ main{padding:26px 30px 40px}
 .sheet.a4 .part{display:block}
 .sheet.a4 .cutline{margin:14px 0 10px;border-top:2px dashed #555;text-align:center;line-height:0}
 .sheet.a4 .cutline span{background:#fff;padding:0 10px;font-size:11px;color:#555;line-height:1}
-.sheet.a4 .wbpart{margin-top:auto}
+.sheet.a4 .part{flex:1 1 0;display:flex;flex-direction:column}
+.sheet.a4{min-height:1060px}
+.sheet.a4 .cutline{margin:12px 0}
+.sheet.a4 .wbpart .wb-stick{margin-top:auto;height:80px}
 @media print{.sheet.a4{height:280mm}.sheet.a4 .art{max-height:70mm}}
 @page{size:A4;margin:8mm}
 @media print{.sheet.a4{max-width:none;width:100%;font-size:11.5px;page-break-inside:avoid;break-inside:avoid}.sheet.a4 .art{max-height:85mm}.sheet.a4 .sw{width:18px;height:18px}.sheet.a4 .crow{margin-top:4px}.sheet.a4 .sub2{font-size:10.5px}}
@@ -904,7 +907,29 @@ function fld([n,l,t,o,req,g,ls],v){
   return `<div class="${t==='area'||t==='file'?'full':''}${g?' g-'+g:''}"><label>${l}</label>${i}</div>`;
 }
 function jobForm(j){
-  return `<form class="form" data-form="job" data-t="${esc(j.ptype||'Screen printing')}" ${j.id?`data-id="${j.id}"`:''}>${JOBF.map(f=>fld(f,j[f[0]])).join('')}<div class="full g-offset"><label>Steps this order needs (offset only)</label><div class="opts">${EXTRAS.map(([k,l])=>`<label class="chk" style="margin:0"><input type="checkbox" name="x_${k}" ${(j.extras||[]).includes(k)?'checked':''}> ${l}</label>`).join('')}</div></div><datalist id="dl-product"></datalist><datalist id="dl-size"></datalist><datalist id="dl-color"></datalist><datalist id="dl-gsm"></datalist><div class="full"><button class="pri">${j.id?'Save job':'Create job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form>`;
+  const F=(n,l,req)=>{const f=[...JOBF.find(x=>x[0]===n)];if(l)f[1]=l;if(req!==undefined)f[4]=req;return fld(f,j[n]);};
+  const H=t=>`<div class="full"><h3 style="margin:10px 0 0;font-size:14px">${t}</h3></div>`;
+  return `<form class="form" data-form="job" data-t="${esc(j.ptype||'Screen printing')}" ${j.id?`data-id="${j.id}"`:''}>
+  <input type="hidden" name="cat" value="${esc(j.cat||'')}">
+  ${H('1. Order')}
+  ${F('ptype','Order type (screen or offset printing)')}
+  ${F('code','Product code (type the code)')}${F('product','or Product name (type or pick)',1)}
+  ${F('size','Size (fills automatically)')}${F('color','Color (fills automatically)')}
+  ${F('qty','Quantity')}${F('sides','Single or double side')}
+  ${F('colors','Printing colors, one per line: name | code | optional #hex')}
+  ${F('due','Due date')}
+  ${H('2. Customer details')}
+  ${F('customer','Customer name',1)}
+  ${F('addr','Delivery address')}
+  ${F('ph1','Phone number 1')}${F('ph2','Phone number 2')}
+  ${H('3. Instructions and artwork')}
+  ${F('notes','Special instructions')}
+  ${F('art','Artwork image (JPG or PNG)')}
+  <details class="full"><summary style="cursor:pointer;font-weight:600">More options (optional)</summary><div class="form" style="margin-top:10px">
+  ${['gsm','material','finishing','assignee','pos','psize','sizes','ink','mesh','cure','sheet','ups','sheets','plates'].map(n=>F(n)).join('')}
+  <div class="full g-offset"><label>Steps this order needs (offset only)</label><div class="opts">${EXTRAS.map(([k,l])=>`<label class="chk" style="margin:0"><input type="checkbox" name="x_${k}" ${(j.extras||[]).includes(k)?'checked':''}> ${l}</label>`).join('')}</div></div></div></details>
+  <datalist id="dl-product"></datalist><datalist id="dl-size"></datalist><datalist id="dl-color"></datalist><datalist id="dl-gsm"></datalist>
+  <div class="full"><button class="pri">${j.id?'Save job':'Create job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form>`;
 }
 function jobsView(){
   if(S.jobView)return jobDetail();
@@ -938,20 +963,18 @@ function sheetView(){
   return `<div class="sheetwrap"><div class="noprint bar" style="flex-wrap:wrap"><button data-act="closesheet">Back to jobs</button><button class="pri" data-act="print">Print (A4)</button></div>
   <div class="noprint card" style="padding:12px 16px"><div class="form"><div><label>Packages</label><input data-wb="packs" type="number" min="1" value="${esc(j.packs||'')}"></div><div><label>Courier</label><input data-wb="courier" value="${esc(j.courier||'')}" placeholder="PickMe"></div><div><label>Handling note</label><input data-wb="hnote" value="${esc(j.hnote||'')}"></div><div><label>Tracking number</label><input data-wb="tracking" value="${esc(j.tracking||'')}"></div><div><button class="sm pri" data-act="wbtrack" ${j.trackAdded?'disabled':''}>${j.trackAdded?'Added to Deliveries':'Add to Deliveries'}</button></div></div></div>
   <div class="sheet a4">
-  <div class="part prodpart"><div class="shead"><div><div class="sub2">PRODUCTION SHEET · ${esc(j.ptype)} · keep in office</div><div class="sno">${esc(j.no)}</div></div>
-  <div class="smeta"><div>Customer: ${esc(j.customer)}</div><div>Due: ${esc(j.due||'Not set')}</div><div>Assigned to: ${esc(j.assignee||'Not assigned')}</div></div></div>
+  <div class="part prodpart"><div class="shead"><div><div class="sub2">PRODUCTION SHEET · ${esc(j.ptype)}</div><div class="sno">${esc(j.no)}</div></div></div>
   <div class="cols prodrow"><div><div class="sub2">Product details</div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
   <div class="sub2" style="margin-top:8px">Printing colors</div>${cols.length?cols.map(c=>`<div class="crow"><i class="sw" style="background:${c.hex||'repeating-linear-gradient(45deg,#ddd,#ddd 4px,#fff 4px,#fff 8px)'}"></i><span>${esc(c.n)} <span class="sub2">${esc(c.c)}</span></span></div>`).join(''):'<div class="sub2">No colors listed.</div>'}
   ${j.notes?`<div class="sub2" style="margin-top:8px">Special instructions</div><div>${lines(j.notes)}</div>`:''}</div>
   <div><div class="sub2">Artwork</div>${j.art?`<img class="art" src="${j.art}" alt="Artwork">`:'<div class="art noart">No artwork uploaded</div>'}</div></div>
-  <div class="sfoot">${checks.map(c=>`<span>&#9744; ${c}</span>`).join('')}<span class="sub2">Checked by __________</span></div></div>
-  <div class="cutline"><span>&#9986; cut here · waybill goes with the parcel</span></div>
-  <div class="part wbpart"><div class="shead"><div><div class="sub2">DELIVERY NOTE · WAYBILL</div><div class="sno">${esc(j.no)}</div></div>
-  <div class="smeta"><div>Date: ${dt}</div><div>Courier: ${esc(j.courier||'')||'________'} · Packages: ${esc(j.packs||'')||'____'}</div></div></div>
+</div>
+  <div class="cutline"></div>
+  <div class="part wbpart"><div class="shead"><div><div class="sub2">DELIVERY NOTE · WAYBILL</div><div class="sno">${esc(j.no)}</div></div></div>
   <div class="cols wbrow"><div class="wb-box"><div class="sub2">FROM (SENDER)</div><div style="font-size:14px;font-weight:700">${esc(BIZ.name)}</div><div>${esc(BIZ.addr)}</div><div>Tel: ${BIZ.phones.map(esc).join(' / ')}</div></div>
   <div class="wb-box wb-to"><div class="sub2">TO (CUSTOMER)</div><div style="font-size:14px;font-weight:700">${esc(j.customer||'')}</div><div>${lines(j.addr)}</div><div>${[j.ph1,j.ph2].filter(Boolean).length?'Tel: '+[j.ph1,j.ph2].filter(Boolean).map(esc).join(' / '):''}</div></div></div>
   <div class="contents"><div class="sub2">CONTENTS OF PARCEL</div><div><b>${esc(desc)}</b>${j.code?' · '+esc(j.code):''}${j.qty?' · '+esc(j.qty)+' pcs':''}${j.packs?' · '+esc(j.packs)+' package'+(+j.packs===1?'':'s'):''}</div>${j.hnote?`<div><span class="sub2">Handling note:</span> ${esc(j.hnote)}</div>`:''}</div>
-  <div class="cols signrow" style="align-items:end"><div style="line-height:2">Sender signature: ____________________<br>Received by: ______________ Date: ________</div><div class="wb-stick"><div>Tracking barcode sticker</div><div style="font-size:11px">stick here · about 70 x 30 mm</div></div></div></div></div></div>`;
+  <div class="wb-stick"><div>Tracking barcode sticker</div><div style="font-size:11px">stick here · about 70 x 30 mm</div></div></div></div></div>`;
 }
 function shrink(file,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,(max||900)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8));};im.onerror=rej;im.src=URL.createObjectURL(file);});}
 async function nextNo(k){return runTransaction(db,async t=>{const r=doc(db,'meta','counters');const sn=await t.get(r);const n=(sn.exists()?sn.data()[k]||0:0)+1;t.set(r,{[k]:n},{merge:true});return n;});}
@@ -1099,7 +1122,7 @@ function prodView(){
 }
 const tvals=(p,re)=>{const t=((p||{}).vtypes||[]).find(x=>re.test(x.name));return t?t.values.map(x=>x.v):[];};
 function lists(f,full){
-  const c=f.elements.cat.value,pn=f.elements.product.value;
+  const c='',pn=f.elements.product.value;
   const o=a=>a.map(x=>`<option value="${esc(x)}">`).join('');
   if(full)f.querySelector('#dl-product').innerHTML=o(S.prods.filter(p=>!c||p.cat===c).map(p=>p.name));
   const p=S.prods.find(x=>x.name===pn&&(!c||x.cat===c));
@@ -1107,6 +1130,15 @@ function lists(f,full){
   f.querySelector('#dl-color').innerHTML=o(tvals(p,/colou?r/i));
   f.querySelector('#dl-gsm').innerHTML=o(tvals(p,/gsm/i));
   if(p&&p.material&&!f.elements.material.value)f.elements.material.value=p.material;
+  if(p)f.elements.cat.value=p.cat||'';
+}
+function syncCode(f){const e=f.elements,v=allVariants().find(x=>x.product===e.product.value&&x.size===(e.size.value||'')&&x.color===(e.color.value||'')&&dg(x.gsm)===dg(e.gsm.value));e.code.value=v?v.code:'';}
+function pickProduct(f){
+  const e=f.elements,p=S.prods.find(x=>x.name===e.product.value);lists(f,true);
+  if(!p){e.code.value='';return;}
+  const one=(re,cur)=>{const v=tvals(p,re);return v.length===1?v[0]:(v.includes(cur)?cur:'');};
+  e.size.value=one(/size/i,e.size.value);e.color.value=one(/colou?r/i,e.color.value);e.gsm.value=one(/gsm/i,e.gsm.value);
+  syncCode(f);
 }
 
 const STAGES=['Blank textile bags','Die-cut sheets','Blank pasted bags','Finished bags','Office supplies'];
@@ -1361,7 +1393,8 @@ document.addEventListener('change',e=>{
     const v=findCode(t.value);
     if(v){const e=t.form.elements;e.cat.value=v.p.cat||'';e.product.value=v.product;e.size.value=v.size;e.color.value=v.color;e.gsm.value=v.gsm;if(v.p.material&&!e.material.value)e.material.value=v.p.material;lists(t.form,true);}
   }
-  else if((t.name==='cat'||t.name==='product')&&t.form&&t.form.dataset.form==='job'){lists(t.form,t.name==='cat');}
+  else if(t.name==='product'&&t.form&&t.form.dataset.form==='job'){pickProduct(t.form);}
+  else if((t.name==='size'||t.name==='color')&&t.form&&t.form.dataset.form==='job'){syncCode(t.form);}
   else if(t.classList.contains('jsel')){save(updateDoc(doc(db,'jobs',t.dataset.id),{status:t.value}));}
   else if(t.classList.contains('dsel')){save(updateDoc(doc(db,'deliveries',t.dataset.id),{status:t.value}));}
   else if(t.classList.contains('ssel')){updChain(t.dataset.id,c=>{c[+t.dataset.i].status=t.value;});}
