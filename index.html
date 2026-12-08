@@ -780,8 +780,8 @@ function partnersView(){
 const PIPE={
  'Screen printing':['New','Artwork in progress','Artwork confirmed','Tracing in progress','Screen ready','In production','Ready','Delivered'],
  'Offset printing':['New','Artwork in progress','Plate in progress','Printing','Printing finished','Sent to laminating','Lamination ready','Sent to foiling','Foiling ready','Sent to die cutting','Die cutting ready','Received in warehouse','In pasting','Ready','Delivered']};
-const OPTK={};
-const EXTRAS=[['lam','Laminating'],['foil','Foiling'],['die','Die cutting'],['paste','Pasting']];
+const OPTK={'Sent to laminating':'lam','Lamination ready':'lam','Sent to foiling':'foil','Foiling ready':'foil'};
+const EXTRAS=[['lam','Laminating'],['foil','Foiling']];
 const PHASES=['Artwork','Screens and plates','Printing','Finishing','Ready'];
 const PHASE_OF={'New':'Artwork','Artwork in progress':'Artwork','Artwork confirmed':'Artwork','Tracing in progress':'Screens and plates','Screen ready':'Screens and plates','Plate in progress':'Screens and plates','Plate confirmed':'Screens and plates','In production':'Printing','Printing':'Printing','Customer confirmed':'Printing','Printing finished':'Printing','Sent to laminating':'Finishing','Lamination ready':'Finishing','Sent to foiling':'Finishing','Foiling ready':'Finishing','Sent to die cutting':'Finishing','Die cutting ready':'Finishing','Received in warehouse':'Finishing','In pasting':'Finishing','Ready':'Ready','Delivered':'Delivered'};
 const pipeOf=j=>{const b=PIPE[j.ptype]||PIPE['Screen printing'],ex=j.extras||[];return b.filter(s=>!OPTK[s]||ex.includes(OPTK[s]));};
@@ -892,7 +892,7 @@ const JS=['New','In production','Ready','Delivered'];
 const DS=['Dispatched','In transit','Delivered','Returned'];
 const JOBF=[['code','Product code (type to auto-fill)','text',0,0,0,'dl-stock'],['ptype','Order type','sel',['Screen printing','Offset printing']],['customer','Customer','text',0,1],['cat','Category','cat'],['product','Product','text',0,1,0,'dl-product'],['size','Size','text',0,0,0,'dl-size'],['color','Color','text',0,0,0,'dl-color'],['gsm','GSM (optional)','text',0,0,0,'dl-gsm'],['qty','Quantity','number'],['material','Material or paper','text'],['sides','Sides','sel',['Single sided','Double sided']],['finishing','Finishing','text'],['due','Due date','date'],['assignee','Assigned to','assign'],['addr','Customer delivery address','area'],['ph1','Customer phone 1','text'],['ph2','Customer phone 2','text'],['packs','Packages','number'],['hnote','Handling note','text'],
 ['pos','Print position','text',0,0,'screen'],['psize','Print size','text',0,0,'screen'],['sizes','Sizes breakdown','text',0,0,'screen'],['ink','Ink type','text',0,0,'screen'],['mesh','Mesh count','text',0,0,'screen'],['cure','Cure','text',0,0,'screen'],
-['fsize','Full sheet size','text',0,0,'offset'],['fcount','Full sheet count','number',0,0,'offset'],['csize','Cut sheet size','text',0,0,'offset'],['ccount','Cut sheet count','number',0,0,'offset'],['cutter','Cutter size (bag size, fills automatically)','text',0,0,'offset'],
+['fsize','Full sheet size','text',0,0,'offset'],['fcount','Full sheet count','number',0,0,'offset'],['csize','Cut sheet size','text',0,0,'offset'],['ccount','Cut sheet count','number',0,0,'offset'],['cutter','Cutter size (bag size, auto)','text',0,0,'offset'],
 ['colors','Printing colors, one per line: name | code | optional #hex','area'],['notes','Special instructions','area'],['art','Artwork image (JPG or PNG)','file']];
 const DELF=[['tracking','Tracking number','text',0,1],['carrier','Carrier or courier','text'],['customer','Customer','text',0,1],['job','Job number','text'],['sent','Dispatch date','date'],['status','Status','sel',DS],['notes','Notes','text']];
 
@@ -913,11 +913,12 @@ function jobForm(j){
   return `<form class="form" data-form="job" data-t="${esc(j.ptype||'Screen printing')}" ${j.id?`data-id="${j.id}"`:''}>
   <input type="hidden" name="cat" value="${esc(j.cat||'')}">
   ${H('1. Order')}
-  ${F('ptype','Order type (screen or offset printing)')}
-  ${F('code','Product code (type the code)')}${F('product','or Product name (type or pick)',1)}
-  ${F('size','Size (fills automatically)')}${F('color','Color (fills automatically)')}
+  ${F('ptype','Order type')}
+  ${F('code','Product code')}${F('product','or Product name',1)}
+  ${F('size','Size (auto)')}${F('color','Color (auto)')}
   ${F('qty','Quantity')}${F('sides','Single or double side')}
   ${['fsize','fcount','csize','ccount','cutter'].map(n=>F(n)).join('')}
+  <div class="full g-offset"><label>This order needs (adds these steps to its status)</label><div class="opts">${EXTRAS.map(([k,l])=>`<label class="chk" style="margin:0"><input type="checkbox" name="x_${k}" ${(j.extras||[]).includes(k)?'checked':''}> ${l}</label>`).join('')}</div></div>
   ${F('colors','Printing colors, one per line: name | code | optional #hex')}
   ${F('due','Due date')}
   ${H('2. Customer details')}
@@ -1422,7 +1423,7 @@ document.addEventListener('submit',async e=>{
     if(d.art&&d.art.size){try{d.art=await shrink(d.art);}catch(x){S.err='Could not read that image. Try a JPG or PNG.';render();return;}}else{delete d.art;}
     if(d.code){const v0=findCode(d.code);d.code=v0?v0.code:d.code.trim();}
     else{const v=allVariants().find(x=>x.product===d.product&&x.size===(d.size||'')&&x.color===(d.color||'')&&dg(x.gsm)===dg(d.gsm));if(v)d.code=v.code;}
-    
+    d.extras=EXTRAS.map(e=>e[0]).filter(k=>d['x_'+k]);EXTRAS.forEach(e=>{delete d['x_'+e[0]];});
     try{
       if(f.dataset.id){save(setDoc(doc(db,'jobs',f.dataset.id),d,{merge:true}));}
       else{const n=await nextNo('job');save(addDoc(collection(db,'jobs'),{...d,no:'JOB-'+String(n).padStart(4,'0'),status:'New',hist:[{s:'New',at:Date.now()}],created:Date.now()}));}
