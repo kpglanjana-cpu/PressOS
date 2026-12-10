@@ -327,7 +327,7 @@ function listen(){
   merged('moves',[query(C('moves'),where('created','>=',daysAgo(30).getTime()))],r=>{S.moves=r;});
   merged('attendance',[query(C('attendance'),where('date','>=',ymd(daysAgo(60))))],r=>{S.att={};r.forEach(x=>{S.att[x.id]=x.status;});});
   merged('ledger',[query(C('ledger'),where('created','>=',daysAgo(90).getTime())),query(C('ledger'),where('done','==',false))],r=>{S.txn=r.sort((a,b)=>(b.created||0)-(a.created||0));});
-  merged('jobs',[query(C('jobs'),where('created','>=',daysAgo(180).getTime())),query(C('jobs'),where('status','!=','Delivered'))],r=>{S.jobs=r.sort((a,b)=>(b.created||0)-(a.created||0));});
+  merged('jobs',[query(C('jobs'),where('created','>=',daysAgo(180).getTime())),query(C('jobs'),where('status','!=','Delivered')),query(C('jobs'),where('owing','==',true))],r=>{S.jobs=r.sort((a,b)=>(b.created||0)-(a.created||0));});
   merged('deliveries',[query(C('deliveries'),where('created','>=',daysAgo(90).getTime())),query(C('deliveries'),where('status','in',['Dispatched','In transit']))],r=>{S.del=r.sort((a,b)=>(b.created||0)-(a.created||0));});
 }
 onAuthStateChanged(auth,u=>{
@@ -356,17 +356,22 @@ function homeView(){
   const late=open.filter(isOverdue);
   const recent=S.txn.slice(0,8);
   const oj=S.jobs.filter(j=>j.status!=='Delivered'),lj=oj.filter(j=>j.due&&j.due<t);
+  const wk7=oj.filter(j=>{const n=dueDays(j);return n!==null&&n>=0&&n<=6;}),uf=S.jobs.filter(unpaidFin),owedC=S.jobs.reduce((a,j)=>a+balOf(j),0);
   const tr=S.del.filter(d=>['Dispatched','In transit'].includes(d.status));
   const po=S.partners.map(pTotals),owedT=po.reduce((a,x)=>a+Math.max(0,x.owed),0),overT=po.reduce((a,x)=>a+x.over,0);
   return `<div class="grid4">
-  <div class="stat"><span>Working today</span><b>${here}</b><small>Present, late, or half day</small></div>
-  <div class="stat"><span>Absent or on leave</span><b>${absent}</b><small>${S.emp.length-here-absent} not marked yet</small></div>
+  <div class="stat"><span>Due this week</span><b>${wk7.length}</b><small>${lj.length} already overdue</small></div>
+  <div class="stat"><span>Unpaid finished jobs</span><b class="${uf.length?'red':''}">${uf.length}</b><small>${rs(uf.reduce((a,j)=>a+balOf(j),0))} to collect</small></div>
   <div class="stat"><span>Materials out</span><b>${open.length}</b><small>Lots with outside workers</small></div>
   <div class="stat"><span>Overdue returns</span><b class="${late.length?'red':''}">${late.length}</b><small>Past the expected date</small></div>
   <div class="stat"><span>Open jobs</span><b>${oj.length}</b><small>${lj.length} past due date</small></div>
   <div class="stat"><span>Deliveries in transit</span><b>${tr.length}</b><small>Not yet delivered</small></div>
+  <div class="stat"><span>Owed by customers</span><b>${rs(owedC)}</b><small>Balances on all jobs</small></div>
   <div class="stat"><span>Owed to partners</span><b>${money(owedT)}</b><small>${money(overT)} overdue</small></div></div>
   <div class="chips"><button data-act="nav" data-v="att">Mark attendance</button><button data-act="nav" data-v="emp">Add employee</button><button data-act="nav" data-v="ledger">Issue materials</button><button data-act="nav" data-v="ledger">Receive products</button><button data-act="newjob">New job</button><button data-act="nav" data-v="del">Add delivery</button></div>
+  <div class="two">
+  <div class="card"><h2><span>Overdue jobs</span><button class="sm" data-act="nav" data-v="jobs">All jobs</button></h2>${lj.length?lj.slice(0,6).map(j=>`<div class="row" data-act="pjob" data-id="${j.id}" style="cursor:pointer"><div><b>${esc(j.no)}</b> · ${esc(j.customer)}<div class="sub">${esc(stageOf(j))}</div></div>${duePill(j)}</div>`).join(''):'<div class="empty">No overdue jobs.</div>'}</div>
+  <div class="card"><h2><span>Unpaid finished jobs</span><span class="sub">${rs(uf.reduce((a,j)=>a+balOf(j),0))}</span></h2>${uf.length?uf.sort((a,b)=>waitDays(b)-waitDays(a)).slice(0,6).map(j=>`<div class="row" data-act="pjob" data-id="${j.id}" style="cursor:pointer"><div><b>${esc(j.no)}</b> · ${esc(j.customer)}<div class="sub">${waitDays(j)} day${waitDays(j)===1?'':'s'} waiting for payment</div></div><span class="pill bad">${rs(balOf(j))}</span></div>`).join(''):'<div class="empty">Nothing waiting for payment.</div>'}</div></div>
   <div class="two">
   <div class="card"><h2><span>${ic('warn')}Overdue returns</span><button class="sm" data-act="nav" data-v="wrk">All workers</button></h2>
   ${late.length?late.map(x=>`<div class="row"><div><b>${esc(wname(x.workerId))}</b><div class="sub">${esc(x.qty)} ${esc(x.unit||'')} ${esc(x.item)} · due ${esc(x.due)}${x.job?' · Job '+esc(x.job):''}</div></div><span class="pill bad">Overdue</span></div>`).join(''):'<div class="empty">Nothing overdue.</div>'}</div>
@@ -554,8 +559,9 @@ function wrkView(){
     <div class="grid2" style="margin-top:12px">${idBox('front','ID card, front')}${idBox('back','ID card, back')}</div>
     <div class="grid" style="margin-top:12px"><div class="stat"><span>Material lots out</span><b>${out}</b></div><div class="stat"><span>Finished pieces received</span><b>${good}</b></div><div class="stat"><span>Rejected pieces</span><b>${rej}</b></div></div>
     <div class="opts" style="margin-top:12px"><button class="pri" data-act="recordfor" data-t="issue">Issue materials</button><button data-act="recordfor" data-t="receive">Receive products</button></div></div>
+    ${payCard(w)}
     <div class="card"><h2><span>Recent activity</span><button class="sm" data-act="lograw">Open full log</button></h2>${recent.length?recent.map(x=>`<div class="row"><div><b>${x.type==='issue'?'Issued':'Received'} ${esc(x.qty)} ${esc(x.item)}</b><div class="sub">${esc(x.date)}${x.job?' · Job '+esc(x.job):''}${+x.rej?' · '+esc(x.rej)+' rejected':''}</div></div>${x.type==='receive'?'<span class="pill ok">Received</span>':x.done?'<span class="pill ok">Returned</span>':isOverdue(x)?'<span class="pill bad">Overdue</span>':'<span class="pill warn">Out</span>'}</div>`).join(''):'<div class="empty">No activity yet. Use Issue materials to record the first one.</div>'}</div>`;
-  }else right='<div class="card"><div class="empty">Select a worker to see their profile.</div></div>';
+  }else right=wkOverview();
   return `<div class="split ${(S.wid||S.wform)?'has':''}">${left}<div class="pane">${right}</div></div>`;
 }
 function ledgerView(){
@@ -791,7 +797,30 @@ const phaseOf=s=>PHASE_OF[s]||'Artwork';
 const isOpen=j=>stageOf(j)!=='Delivered';
 const dueDays=j=>j.due?Math.round((new Date(j.due+'T00:00:00')-new Date(today()+'T00:00:00'))/864e5):null;
 const nextOf=j=>{const p=pipeOf(j),i=p.indexOf(stageOf(j));return i>=0&&i<p.length-1?p[i+1]:null;};
-function setStage(j,s){const u={status:s,hist:[...(j.hist||[]),{s,at:Date.now()}]};if(s==='Delivered')u.deliveredAt=Date.now();save(updateDoc(doc(db,'jobs',j.id),u));}
+const n0=v=>+v||0;
+const rs=n=>'Rs '+Math.round(+n||0).toLocaleString('en-US');
+const rs2=n=>'Rs '+(+n||0).toLocaleString('en-US',{maximumFractionDigits:2});
+const paidOf=j=>(j.pays||[]).reduce((a,p)=>a+n0(p.amt),0);
+const balOf=j=>Math.max(0,n0(j.total)-paidOf(j));
+const unpaidFin=j=>balOf(j)>0&&['Ready','Delivered'].includes(stageOf(j));
+const readyAt=j=>{const h=(j.hist||[]).filter(x=>x.s==='Ready').pop();return h?h.at:(j.deliveredAt||0);};
+const waitDays=j=>{const a=readyAt(j);return a?Math.floor((Date.now()-a)/864e5):0;};
+const fmtDT=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const dur=ms=>{const m=Math.max(0,Math.round(ms/6e4));if(m<60)return m+' min';const h=Math.floor(m/60);return h<24?h+'h '+(m%60)+'m':Math.floor(h/24)+'d '+(h%24)+'h';};
+const nowLocal=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16);};
+const payPill=j=>{const b=balOf(j);if(b>0)return unpaidFin(j)?`<span class="pill bad">Unpaid ${rs(b)}${waitDays(j)?' · '+waitDays(j)+'d':''}</span>`:`<span class="pill warn">Balance ${rs(b)}</span>`;return n0(j.total)>0?'<span class="pill ok">Paid</span>':'';};
+const monOf=d=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x);};
+const wkEnd=m=>addDays(m,6);
+const rateOf=item=>n0(((S.biz||{}).rates||{})[item]);
+function weekSum(w,from){const to=wkEnd(from);const recs=S.txn.filter(x=>x.workerId===w.id&&x.type==='receive'&&x.date>=from&&x.date<=to).sort((a,b)=>(a.date||'').localeCompare(b.date||''));const m={};recs.forEach(x=>{const k=x.item||'';m[k]=m[k]||{item:k,qty:0,rej:0};m[k].qty+=n0(x.qty);m[k].rej+=n0(x.rej);});const lines=Object.values(m).map(l=>({...l,rate:rateOf(l.item),amt:l.qty*rateOf(l.item)}));return {recs,lines,total:lines.reduce((a,l)=>a+l.amt,0),paid:(w.wpaid||[]).find(p=>p.from===from)};}
+const wkNav=from=>`<span class="opts"><button class="sm" data-act="wwk" data-id="-1">&lsaquo; Previous</button><b>${fmtD(from)} to ${fmtD(wkEnd(from))}</b><button class="sm" data-act="wwk" data-id="1">Next &rsaquo;</button></span>`;
+function wkOverview(){const from=S.wweek||monOf(today());const A=S.wrk.map(w=>({w,sm:weekSum(w,from)})).filter(x=>x.sm.lines.length);const tot=A.reduce((a,x)=>a+(x.sm.paid?0:x.sm.total),0);
+  return `<div class="card"><h2><span>Weekly pay</span>${wkNav(from)}</h2>${A.length?A.map(({w,sm})=>`<div class="row" data-act="openwrk" data-id="${w.id}" style="cursor:pointer"><div><b>${esc(w.name)}</b> <span class="sub">${esc(w.no||'')}</span><div class="sub">${sm.lines.map(l=>esc(l.item)+' x '+l.qty).join(', ')}</div></div><div class="opts"><b>${rs(sm.total)}</b>${sm.paid?'<span class="pill ok">Paid</span>':'<span class="pill warn">To pay</span>'}</div></div>`).join('')+`<div class="between" style="padding-top:12px"><b>Still to pay this week</b><b>${rs(tot)}</b></div>`:'<div class="empty">No pasted bags recorded this week.</div>'}<div class="sub" style="margin-top:8px">Pay is worked out from the Receive products entries. Open a worker to set rates and print their receipt.</div></div>`;}
+function payCard(w){const from=S.wweek||monOf(today()),sm=weekSum(w,from),norate=sm.lines.filter(l=>!l.rate);
+  return `<div class="card"><h2><span>Weekly pay</span>${wkNav(from)}</h2>${sm.lines.length?`<table class="tbl"><thead><tr><th>Bag</th><th class="r">Pasted</th><th class="r">Rejected</th><th class="r">Rate (Rs)</th><th class="r">Amount</th></tr></thead><tbody>${sm.lines.map(l=>`<tr><td class="ell">${esc(l.item)}</td><td class="r">${l.qty}</td><td class="r">${l.rej||''}</td><td class="r"><input class="rate" data-item="${esc(l.item)}" type="number" min="0" step="any" value="${l.rate||''}" placeholder="0" style="width:90px"></td><td class="r">${rs(l.amt)}</td></tr>`).join('')}</tbody></table>
+  <div class="between" style="padding:12px 0"><b>Total for the week</b><b>${rs(sm.total)}</b></div>${norate.length?`<div class="note"><span>Set a rate for: ${norate.map(l=>esc(l.item)).join(', ')}</span></div>`:''}
+  <div class="opts"><button data-act="wrec" data-id="${w.id}">Print receipt</button>${sm.paid?`<span class="pill ok">Paid ${esc(sm.paid.date)}</span><button class="sm" data-act="wunpaid" data-id="${w.id}">Undo</button>`:`<button class="pri" data-act="wpaid" data-id="${w.id}">Mark week paid</button>`}</div><div class="sub" style="margin-top:8px">Rejected pieces are not paid. Rates are per bag and apply to every worker.</div>`:'<div class="empty">No pasted bags recorded for this week.</div>'}</div>`;}
+function setStage(j,s){if(s==='Delivered'&&balOf(j)>0&&!confirm(j.no+' still has a balance of '+rs(balOf(j))+'. Mark as delivered anyway?')){render();return;}const u={status:s,hist:[...(j.hist||[]),{s,at:Date.now()}]};if(s==='Delivered')u.deliveredAt=Date.now();save(updateDoc(doc(db,'jobs',j.id),u));}
 function duePill(j){
   const n=dueDays(j);if(n===null)return '<span class="sub">—</span>';
   if(!isOpen(j))return `<span class="pill">${fmtD(j.due)}</span>`;
@@ -819,7 +848,7 @@ function ordersView(){
   const tcnt=t=>pool.filter(j=>isOpen(j)&&(!t||j.ptype===t)).length;
   const base=pool.filter(j=>!S.otype||j.ptype===S.otype);
   const pcnt=ph=>base.filter(j=>ph==='Delivered'?!isOpen(j):(isOpen(j)&&(!ph||phaseOf(stageOf(j))===ph))).length;
-  let rows=base.filter(j=>S.ophase==='Delivered'?!isOpen(j):(isOpen(j)&&(!S.ophase||phaseOf(stageOf(j))===S.ophase)));
+  let rows=base.filter(j=>S.ostat==='del'?!isOpen(j):S.ostat==='all'?true:isOpen(j));
   rows.sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.no||'').localeCompare(b.no||''));
   const custs=[...new Set(S.jobs.map(j=>j.customer).filter(Boolean))].sort();
   const tchip=(k,l)=>`<button class="chipf ${S.otype===k?'on':''}" data-act="otype" data-id="${esc(k)}">${l} ${tcnt(k)}</button>`;
@@ -834,7 +863,7 @@ function ordersView(){
   const board=PHASES.map(ph=>{const cs=rows.filter(j=>phaseOf(stageOf(j))===ph);return `<div class="bcol"><div class="between" style="margin-bottom:8px"><b>${ph}</b><span class="sub">${cs.length}</span></div>${cs.map(ordCard).join('')||'<div class="sub">Nothing here</div>'}</div>`;}).join('');
   return `<div class="grid4"><div class="stat"><span>Open orders</span><b>${open.length}</b></div><div class="stat tc-b"><span>Overdue</span><b>${overdue.length}</b></div><div class="stat tc-w"><span>Due in 3 days</span><b>${soon.length}</b></div><div class="stat tc-p"><span>Ready to ship</span><b>${ready.length}</b></div></div>
   <div class="card"><h2><span>Orders <span class="sub">· ${rows.length}</span></span><span class="seg"><button class="${S.oview==='list'?'on':''}" data-act="oview" data-id="list">List</button><button class="${S.oview==='board'?'on':''}" data-act="oview" data-id="board">Board</button></span></h2>
-  <div class="filters"><input id="q" placeholder="Search job, customer, product" value="${esc(S.q)}"><select id="ocust"><option value="">All customers</option>${custs.map(c=>opt(c,S.ocust)).join('')}</select><select id="otype"><option value="">All order types</option><option value="Screen printing" ${S.otype==='Screen printing'?'selected':''}>Screen printed</option><option value="Offset printing" ${S.otype==='Offset printing'?'selected':''}>Offset printed</option></select><select id="odue"><option value="">Any due date</option><option value="late" ${S.odue==='late'?'selected':''}>Overdue</option><option value="week" ${S.odue==='week'?'selected':''}>This week</option></select></div>
+  <div class="filters"><input id="q" placeholder="Search job, customer, product" value="${esc(S.q)}"><select id="ocust"><option value="">All customers</option>${custs.map(c=>opt(c,S.ocust)).join('')}</select><select id="otype"><option value="">All order types</option><option value="Screen printing" ${S.otype==='Screen printing'?'selected':''}>Screen printed</option><option value="Offset printing" ${S.otype==='Offset printing'?'selected':''}>Offset printed</option></select><select id="ostat"><option value="">Open orders</option><option value="del" ${S.ostat==='del'?'selected':''}>Delivered orders</option><option value="all" ${S.ostat==='all'?'selected':''}>All orders</option></select><select id="odue"><option value="">Any due date</option><option value="late" ${S.odue==='late'?'selected':''}>Overdue</option><option value="week" ${S.odue==='week'?'selected':''}>This week</option></select></div>
   ${rows.length?(S.oview==='board'?`<div class="board">${board}</div>`:`<table class="tbl"><colgroup><col style="width:84px"><col><col style="width:92px"><col style="width:176px"><col style="width:190px"></colgroup><thead><tr><th>Job</th><th>Customer and product</th><th>Due</th><th>Stage</th><th></th></tr></thead><tbody>${rows.map(ordRow).join('')}</tbody></table>`):'<div class="empty">No orders match. Create jobs on the Jobs page and they appear here.</div>'}</div>
   <div class="two"><div class="card"><h2><span>Workload ahead <span class="sub">· orders due</span></span></h2><div class="bars">${wk.map(x=>`<div class="bar1"><span class="sub">${x.n}</span><i style="height:${Math.round(x.n/mx*100)}%;${x.l==='Overdue'?'background:var(--bad)':''}"></i></div>`).join('')}</div><div class="bars lbl">${wk.map(x=>`<span class="sub">${x.l}</span>`).join('')}</div><div class="sub" style="margin-top:8px">Pieces due: ${wk.slice(1).map(x=>x.l+' '+money(x.pcs)).slice(0,2).join(' · ')}</div></div>
   <div class="card"><h2><span>How you're doing <span class="sub">· last 90 days</span></span></h2><div class="grid2"><div class="stat"><span>Delivered on time</span><b>${onT===null?'—':onT+'%'}</b></div><div class="stat"><span>Average turnaround</span><b>${avgT===null?'—':(+avgT.toFixed(1))+' days'}</b></div></div>${dl.length?'':'<div class="sub" style="margin-top:8px">These fill in once orders are marked Delivered.</div>'}<div class="sub" style="margin:12px 0 4px"><b>At risk</b> · due within 3 days and less than half way</div>${risk.length?risk.map(j=>`<div class="row"><span><b>${esc(j.no)}</b> <span class="sub">${esc(j.customer)}</span></span><span>${duePill(j)} <span class="pill warn">${esc(stageOf(j))}</span></span></div>`).join(''):'<div class="sub">Nothing at risk right now.</div>'}</div></div>`;
@@ -862,6 +891,8 @@ function render(){
   const el=document.getElementById('app');
   if(!S.user){el.innerHTML='<div class="loginwrap">'+loginView()+'</div>';return;}
   if(S.sheet){const h=sheetView();if(h){el.innerHTML=h;return;}}
+  if(S.wrec){const h=wrecView();if(h){el.innerHTML=h;return;}}
+  if(S.prec){const h=precView();if(h){el.innerHTML=h;return;}}
   const nav=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['grn','GRNs','dl'],['orders','Orders','list'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]]];
   const H={
     home:['Shop control · all-in-one','Overview','Live overview of your people, materials, and returns.',`<button class="pri" data-act="nav" data-v="emp">+ Add employee</button><button data-act="nav" data-v="att">Mark attendance</button>`],
@@ -882,7 +913,7 @@ function render(){
   <div class="navs">${nav.map(([g,items])=>`<div class="grp">${g}</div>${items.map(([k,l,i])=>`<button class="ni ${S.view===k?'on':''}" data-act="nav" data-v="${k}">${ic(i)}<span>${l}</span></button>`).join('')}`).join('')}</div>
   <div class="foot"><div class="who">${esc(S.user.email||'')}</div><button class="ni" data-act="backup">${ic('dl')}<span>Backup data</span></button><button class="ni" data-act="out">${ic('out')}<span>Sign out</span></button></div></aside>
   <main><div class="head"><div><div class="eyebrow">${H[0]}</div><h1>${H[1]}</h1><div class="sub">${H[2]}</div></div><div class="acts">${H[3]||''}</div></div>
-  ${S.err?`<div class="err">${esc(S.err)}</div>`:''}${body}</main></div><datalist id="dl-partners">${S.partners.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><datalist id="dl-stock">${allItems().map(x=>`<option value="${esc(x)}" label="${esc(itemLabel(x))}">`).join('')}</datalist>${S.zoom?`<div class="zoom" data-act="unzoom"><img src="${S.zoom}" alt="ID card"></div>`:''}`;
+  ${S.err?`<div class="err">${esc(S.err)}</div>`:''}${body}</main></div><datalist id="dl-jobs">${S.jobs.map(j=>`<option value="${esc(j.no)}" label="${esc(j.customer)}">`).join('')}</datalist><datalist id="dl-partners">${S.partners.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><datalist id="dl-stock">${allItems().map(x=>`<option value="${esc(x)}" label="${esc(itemLabel(x))}">`).join('')}</datalist>${S.zoom?`<div class="zoom" data-act="unzoom"><img src="${S.zoom}" alt="ID card"></div>`:''}`;
   const jf=document.querySelector('form[data-form="job"]');if(jf)lists(jf,true);
   window.scrollTo(0,y0);const nv1=document.querySelector('.navs');if(nv1)nv1.scrollTop=ns0;
 }
@@ -890,11 +921,11 @@ function render(){
 const opt=(x,v)=>`<option ${x===v?'selected':''}>${esc(x)}</option>`;
 const JS=['New','In production','Ready','Delivered'];
 const DS=['Dispatched','In transit','Delivered','Returned'];
-const JOBF=[['code','Product code (type to auto-fill)','text',0,0,0,'dl-stock'],['ptype','Order type','sel',['Screen printing','Offset printing']],['customer','Customer','text',0,1],['cat','Category','cat'],['product','Product','text',0,1,0,'dl-product'],['size','Size','text',0,0,0,'dl-size'],['color','Color','text',0,0,0,'dl-color'],['gsm','GSM (optional)','text',0,0,0,'dl-gsm'],['qty','Quantity','number'],['material','Material or paper','text'],['sides','Sides','sel',['Single sided','Double sided']],['finishing','Finishing','text'],['due','Due date','date'],['assignee','Assigned to','assign'],['addr','Customer delivery address','area'],['ph1','Customer phone 1','text'],['ph2','Customer phone 2','text'],['packs','Packages','number'],['hnote','Handling note','text'],
+const JOBF=[['total','Total amount (Rs)','number'],['advance','Advance paid (Rs)','number'],['code','Product code (type to auto-fill)','text',0,0,0,'dl-stock'],['ptype','Order type','sel',['Screen printing','Offset printing']],['customer','Customer','text',0,1],['cat','Category','cat'],['product','Product','text',0,1,0,'dl-product'],['size','Size','text',0,0,0,'dl-size'],['color','Color','text',0,0,0,'dl-color'],['gsm','GSM (optional)','text',0,0,0,'dl-gsm'],['qty','Quantity','number'],['material','Material or paper','text'],['sides','Sides','sel',['Single sided','Double sided']],['finishing','Finishing','text'],['due','Due date','date'],['assignee','Assigned to','assign'],['addr','Customer delivery address','area'],['ph1','Customer phone 1','text'],['ph2','Customer phone 2','text'],['packs','Packages','number'],['hnote','Handling note','text'],
 ['pos','Print position','text',0,0,'screen'],['psize','Print size','text',0,0,'screen'],['sizes','Sizes breakdown','text',0,0,'screen'],['ink','Ink type','text',0,0,'screen'],['mesh','Mesh count','text',0,0,'screen'],['cure','Cure','text',0,0,'screen'],
 ['fsize','Full sheet size','text',0,0,'offset'],['fcount','Full sheet count','number',0,0,'offset'],['csize','Cut sheet size','text',0,0,'offset'],['ccount','Cut sheet count','number',0,0,'offset'],['cutter','Cutter size (bag size, auto)','text',0,0,'offset'],
 ['colors','Printing colors, one per line: name | code | optional #hex','area'],['notes','Special instructions','area'],['art','Artwork image (JPG or PNG)','file']];
-const DELF=[['tracking','Tracking number','text',0,1],['carrier','Carrier or courier','text'],['customer','Customer','text',0,1],['job','Job number','text'],['sent','Dispatch date','date'],['status','Status','sel',DS],['notes','Notes','text']];
+const DELF=[['tracking','Tracking number','text',0,1],['carrier','Carrier or courier','text'],['customer','Customer','text',0,1],['job','Job number','text',0,0,0,'dl-jobs'],['sent','Dispatch date','date'],['status','Status','sel',DS],['notes','Notes','text']];
 
 function fld([n,l,t,o,req,g,ls],v){
   v=v??'';
@@ -921,6 +952,8 @@ function jobForm(j){
   <div class="full g-offset"><label>This order needs (adds these steps to its status)</label><div class="opts">${EXTRAS.map(([k,l])=>`<label class="chk" style="margin:0"><input type="checkbox" name="x_${k}" ${(j.extras||[]).includes(k)?'checked':''}> ${l}</label>`).join('')}</div></div>
   ${F('colors','Printing colors, one per line: name | code | optional #hex')}
   ${F('due','Due date')}
+  ${H('Payment')}
+  ${F('total')}${j.id?'':F('advance')}<div class="sub full" id="balprev">${j.id?'Balance due: '+rs(balOf(j)):''}</div>
   ${H('2. Customer details')}
   ${F('customer','Customer name',1)}
   ${F('addr','Delivery address')}
@@ -929,19 +962,28 @@ function jobForm(j){
   ${F('notes','Special instructions')}
   ${F('art','Artwork image (JPG or PNG)')}
   <details class="full"><summary style="cursor:pointer;font-weight:600">More options (optional)</summary><div class="form" style="margin-top:10px">
-  ${['gsm','material','finishing','assignee','pos','psize','sizes','ink','mesh','cure'].map(n=>F(n)).join('')}
+  ${['gsm','material','finishing','pos','psize','sizes','ink','mesh','cure'].map(n=>F(n)).join('')}
   </div></details>
   <datalist id="dl-product"></datalist><datalist id="dl-size"></datalist><datalist id="dl-color"></datalist><datalist id="dl-gsm"></datalist>
   <div class="full"><button class="pri">${j.id?'Save job':'Create job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form>`;
 }
+const JSTAGES=[...new Set([...PIPE['Screen printing'],...PIPE['Offset printing']])];
 function jobsView(){
   if(S.jobView)return jobDetail();
-  const t=today();
   const ej=S.editJob&&S.jobs.find(j=>j.id===S.editJob);
   const form=(S.jobForm||ej)?`<div class="card"><h2><span>${ej?'Edit '+esc(ej.no):'New job'}</span></h2>${jobForm(ej||{})}</div>`:'';
-  const list=[...S.jobs].sort((a,b)=>(a.status==='Delivered')-(b.status==='Delivered')||(a.due||'9').localeCompare(b.due||'9'));
-  return form+`<div class="card"><h2><span>Jobs (${list.length})</span></h2>
-  ${list.length?list.map(j=>`<div class="row"><div><b>${esc(j.no)}</b> · ${esc(j.customer)}<div class="sub">${j.code?'<b>'+esc(j.code)+'</b> · ':''}${j.cat?esc(j.cat)+' · ':''}${esc(j.product)}${j.size?' · '+esc(j.size):''}${j.color?' · '+esc(j.color):''}${j.qty?' · '+esc(j.qty)+' pcs':''} · ${esc(j.ptype)}${j.assignee?' · '+esc(j.assignee):''}</div></div><div class="opts">${j.due?`<span class="pill ${j.status!=='Delivered'&&j.due<t?'bad':''}">Due ${esc(j.due)}</span>`:''}<span class="pill ${stageOf(j)==='Delivered'?'ok':''}">${esc(stageOf(j))}</span><button class="sm" data-act="sheet" data-id="${j.id}">Print sheet and waybill</button><button class="sm" data-act="editjob" data-id="${j.id}">Edit</button><button class="sm del" data-act="deljob" data-id="${j.id}">Delete</button></div></div>`).join(''):'<div class="empty">No jobs yet. Click New job to create the first one.</div>'}</div>`;
+  const q=(S.jq||'').toLowerCase(),dn=dueDays;
+  const fit=j=>(!q||[j.no,j.customer,j.product,j.code].some(x=>(x||'').toLowerCase().includes(q)))&&(!S.jtype||j.ptype===S.jtype)&&(!S.jcust||j.customer===S.jcust)&&(!S.jstage||stageOf(j)===S.jstage)&&(!S.jdue||(S.jdue==='late'?(dn(j)!==null&&dn(j)<0):(dn(j)!==null&&dn(j)>=0&&dn(j)<=6)));
+  const CH=[['','Open',j=>isOpen(j)],['overdue','Overdue',j=>isOpen(j)&&dn(j)!==null&&dn(j)<0],['week','Due this week',j=>isOpen(j)&&dn(j)!==null&&dn(j)>=0&&dn(j)<=6],['bal','Balance due',j=>balOf(j)>0],['unpaidfin','Unpaid finished',unpaidFin],['del','Delivered',j=>!isOpen(j)],['all','All',()=>true]];
+  const pool=S.jobs.filter(fit),cf=(CH.find(c=>c[0]===(S.jchip||''))||CH[0])[2];
+  const list=pool.filter(cf).sort((a,b)=>(a.due||'9').localeCompare(b.due||'9')||(a.no||'').localeCompare(b.no||''));
+  const custs=[...new Set(S.jobs.map(j=>j.customer).filter(Boolean))].sort();
+  const row=j=>{const p=pipeOf(j),st=stageOf(j),i=p.indexOf(st)+1;
+    return `<div class="row"><div><b>${esc(j.no)}</b> · ${esc(j.customer)}<div class="sub">${j.code?'<b>'+esc(j.code)+'</b> · ':''}${esc(j.product)}${j.size?' · '+esc(j.size):''}${j.color?' · '+esc(j.color):''}${j.qty?' · '+esc(j.qty)+' pcs':''} · ${esc(j.ptype)}</div><div class="pbar" style="max-width:240px"><i style="width:${p.length?Math.round(i/p.length*100):0}%"></i></div></div><div class="opts">${duePill(j)}<span class="pill ${st==='Delivered'?'ok':''}">${esc(st)} · ${i} of ${p.length}</span>${payPill(j)}<button class="sm" data-act="jobview" data-id="${j.id}">Open</button><button class="sm" data-act="sheet" data-id="${j.id}">Print sheet and waybill</button><button class="sm" data-act="editjob" data-id="${j.id}">Edit</button><button class="sm del" data-act="deljob" data-id="${j.id}">Delete</button></div></div>`;};
+  return form+`<div class="card"><h2><span>Jobs <span class="sub">· ${list.length}</span></span></h2>
+  <div class="filters"><input id="jq" placeholder="Search job no, customer, product, code" value="${esc(S.jq||'')}"><select id="jtype"><option value="">All order types</option><option value="Screen printing" ${S.jtype==='Screen printing'?'selected':''}>Screen printed</option><option value="Offset printing" ${S.jtype==='Offset printing'?'selected':''}>Offset printed</option></select><select id="jcust"><option value="">All customers</option>${custs.map(c=>opt(c,S.jcust)).join('')}</select><select id="jstage"><option value="">Any stage</option>${JSTAGES.map(x=>opt(x,S.jstage)).join('')}</select><select id="jdue"><option value="">Any due date</option><option value="late" ${S.jdue==='late'?'selected':''}>Overdue</option><option value="week" ${S.jdue==='week'?'selected':''}>Due this week</option></select></div>
+  <div class="chips2">${CH.map(c=>`<button class="chipf ${(S.jchip||'')===c[0]?'on':''}" data-act="jchip" data-id="${c[0]}">${c[1]} ${pool.filter(c[2]).length}</button>`).join('')}</div>
+  ${list.length?list.map(row).join(''):'<div class="empty">No jobs match. Change the filters or click New job.</div>'}</div>`;
 }
 function delView(){
   const t=today(),q=S.q.toLowerCase();
@@ -949,7 +991,7 @@ function delView(){
   const list=S.del.filter(d=>!q||[d.tracking,d.customer,d.job,d.carrier].some(x=>(x||'').toLowerCase().includes(q)));
   return `<div class="card"><h2><span>Add delivery</span></h2><form class="form" data-form="del">${DELF.map(f=>fld(f,f[0]==='sent'?t:'')).join('')}<div><button class="pri">Add delivery</button></div></form></div>
   <div class="card"><h2><span>Deliveries (${list.length})</span></h2><div style="margin-bottom:8px"><input id="q" placeholder="Search tracking number, customer, or job" value="${esc(S.q)}"></div>
-  ${list.length?list.map(d=>`<div class="row"><div><b>${esc(d.tracking)}</b> · ${esc(d.customer)}<div class="sub">${esc(d.carrier||'No carrier')}${d.job?' · Job '+esc(d.job):''}${d.sent?' · sent '+esc(d.sent):''}${d.notes?' · '+esc(d.notes):''}</div></div><div class="opts">${slow(d)?'<span class="pill bad">Taking long</span>':''}<select class="dsel" data-id="${d.id}">${DS.map(x=>opt(x,d.status)).join('')}</select><button class="sm del" data-act="deldel" data-id="${d.id}">Delete</button></div></div>`).join(''):'<div class="empty">No deliveries found.</div>'}</div>`;
+  ${list.length?list.map(d=>`<div class="row"><div><b>${esc(d.tracking)}</b> · ${esc(d.customer)}<div class="sub">${esc(d.carrier||'No carrier')}${d.job?' · Job '+esc(d.job):''}${d.sent?' · sent '+esc(d.sent):''}${d.notes?' · '+esc(d.notes):''}</div></div><div class="opts">${(()=>{const jb=S.jobs.find(x=>x.no===d.job);return jb?(balOf(jb)>0?`<span class="pill bad">Balance ${rs(balOf(jb))}</span>`:(n0(jb.total)>0?'<span class="pill ok">Paid</span>':'')):'';})()}${slow(d)?'<span class="pill bad">Taking long</span>':''}<select class="dsel" data-id="${d.id}">${DS.map(x=>opt(x,d.status)).join('')}</select><button class="sm del" data-act="deldel" data-id="${d.id}">Delete</button></div></div>`).join(''):'<div class="empty">No deliveries found.</div>'}</div>`;
 }
 const cmyk=s=>{const m=/C\s*(\d+)\D+M\s*(\d+)\D+Y\s*(\d+)\D+K\s*(\d+)/i.exec(s);if(!m)return '';const [c,mm,y,k]=m.slice(1).map(n=>+n/100);const h=v=>Math.round(255*(1-v)*(1-k)).toString(16).padStart(2,'0');return '#'+h(c)+h(mm)+h(y);};
 const BIZ={name:'CM Packaging Pvt Ltd',addr:'Udumulla Road, Mulleriyawa.',phones:['011 7110 602','077 477 4198']};
@@ -1207,6 +1249,48 @@ function stepRow(j,x,i){
   ${x.kind==='Offset printing'?`<div class="opts" style="margin-top:6px"><span class="sub">Color proof</span><select class="psel" data-id="${j.id}" data-i="${i}">${PROOF.map(k=>opt(k,pr.status||'None')).join('')}</select><label class="sm" style="display:inline-block;border:1px solid var(--line);border-radius:10px;padding:4px 10px;cursor:pointer;margin:0;color:var(--ink)">Upload photo<input type="file" class="pfile" data-id="${j.id}" data-i="${i}" accept="image/*" hidden></label>${pr.img?`<img src="${pr.img}" alt="Proof" style="height:60px;border-radius:6px">`:''}${warn?'<span class="pill bad">Printing without an approved proof</span>':''}</div>`:''}</div>
   <div class="opts"><select class="ssel" data-id="${j.id}" data-i="${i}">${['Planned','Sent','Done'].map(k=>opt(k,x.status||'Planned')).join('')}</select>${x.billed?'<span class="pill ok">Billed</span>':(x.cost&&S.partners.some(p=>sameName(p.name,x.company))?`<button class="sm" data-act="stepbill" data-id="${j.id}" data-i="${i}">Make bill</button>`:'')}<button class="sm del" data-act="delstep" data-id="${j.id}" data-i="${i}">Remove</button></div></div>`;
 }
+function stepsCard(j){
+  const p=pipeOf(j),st=stageOf(j),ci=p.indexOf(st),h=j.hist||[],sn=j.snotes||{},nx=nextOf(j);
+  const old=x=>j.ptype==='Offset printing'?Object.keys(OLD_OFFSET).filter(k=>OLD_OFFSET[k]===x):[];
+  const rec=x=>{let k=-1;h.forEach((e,i)=>{if(e.s===x||old(x).includes(e.s))k=i;});return k<0?null:{at:h[k].at,end:h[k+1]?h[k+1].at:null};};
+  const start=h[0]?h[0].at:(j.created||Date.now()),endAll=j.deliveredAt||Date.now(),cf=j.conf;
+  const steps=p.map((x,i)=>{const r=rec(x),state=i<ci?'done':i===ci?'cur':'next';
+    return `<div style="display:flex;gap:12px"><div style="display:flex;flex-direction:column;align-items:center"><i style="width:18px;height:18px;border-radius:9px;margin-top:3px;${state==='done'?'background:var(--acc)':state==='cur'?'background:#fff;border:3px solid var(--acc)':'background:#e3e8ee'}"></i>${i<p.length-1?'<i style="width:2px;flex:1;min-height:22px;background:#d3dae1"></i>':''}</div><div style="padding-bottom:14px;flex:1"><b style="${state==='next'?'color:var(--mut)':''}">${esc(x)}</b>${state==='cur'?' <span class="pill ok">Current</span>':''}<div class="sub">${r?'Started '+fmtDT(r.at)+(r.end?' · took '+dur(r.end-r.at):(state==='cur'?' · running '+dur(Date.now()-r.at):'')):(state==='done'?'No time recorded':'')}</div>${(sn[x]||[]).map(n=>`<div class="sub">${fmtDT(n.at)} · ${esc(n.text)}</div>`).join('')}${state==='cur'?`<form class="form" data-form="snote" data-id="${j.id}" data-s="${esc(x)}" style="margin-top:6px;grid-template-columns:1fr auto"><input name="text" placeholder="Add a note to this step" required><button class="sm">Add note</button></form>`:''}</div></div>`;}).join('');
+  return `<div class="card"><h2><span>Steps and log · ${esc(j.ptype)}</span>${nx?`<button class="pri" data-act="onext" data-id="${j.id}">${nx==='Delivered'?'Mark as Delivered':'Mark done, start '+esc(nx)}</button>`:''}</h2>
+  <div class="grid"><div class="stat"><span>Started</span><b style="font-size:16px">${fmtDT(start)}</b></div><div class="stat"><span>${j.deliveredAt?'Total time':'Time so far'}</span><b style="font-size:16px">${dur(endAll-start)}</b></div><div class="stat"><span>Due</span><b style="font-size:16px">${j.due?fmtD(j.due):'Not set'}</b></div></div>
+  <div style="margin-top:14px">${steps}</div>
+  <h3 style="margin:8px 0 6px;font-size:14px">Customer artwork approval</h3>${cf?`<div class="note"><span><b>Customer confirmed the artwork</b> on ${fmtDT(cf.at)} · ${esc(cf.how||'')}${cf.note?' · '+esc(cf.note):''} · ${dur(cf.at-start)} after the order started</span><button class="sm del" data-act="delconf" data-id="${j.id}">Remove</button></div>`:`<form class="form" data-form="conf" data-id="${j.id}"><div><label>Confirmed on</label><input type="datetime-local" name="at" value="${nowLocal()}" required></div><div><label>How</label><select name="how"><option>Phone</option><option>WhatsApp</option><option>Email</option><option>In person</option></select></div><div><label>Note</label><input name="note" placeholder="Any changes asked"></div><div><button class="pri">Log approval</button></div></form>`}</div>`;
+}
+function jobPayCard(j){
+  const tot=n0(j.total),paid=paidOf(j),b=balOf(j),pays=j.pays||[];
+  return `<div class="card"><h2><span>Payment</span>${b>0?`<span class="pill bad">Balance ${rs(b)}</span>`:tot>0?'<span class="pill ok">Paid in full</span>':''}</h2>
+  <div class="grid"><div class="stat"><span>Total amount</span><b>${rs(tot)}</b></div><div class="stat"><span>Paid so far</span><b>${rs(paid)}</b></div><div class="stat"><span>Balance due</span><b class="${b?'red':''}">${rs(b)}</b></div></div>
+  ${tot?'':'<div class="sub" style="margin-top:8px">No total set. Click Edit on the job to add the total amount.</div>'}
+  ${pays.map((x,i)=>`<div class="row"><div><b>${rs(x.amt)}</b> · ${esc(x.note||'Payment')}<div class="sub">${esc(x.date||'')}${x.method?' · '+esc(x.method):''}</div></div><div class="opts"><button class="sm" data-act="payrec" data-id="${j.id}" data-i="${i}">Receipt</button><button class="sm del" data-act="delpay" data-id="${j.id}" data-i="${i}">Delete</button></div></div>`).join('')}
+  <form class="form" data-form="jpay" data-id="${j.id}" style="margin-top:12px"><div><label>Amount (Rs)</label><input name="amt" type="number" min="0" step="any" value="${b||''}" required></div><div><label>Date</label><input name="date" type="date" value="${today()}" required></div><div><label>Method</label><select name="method"><option>Cash</option><option>Bank</option><option>Cheque</option><option>Other</option></select></div><div><label>Note</label><input name="note" placeholder="Balance, part payment"></div><div><button class="pri">Record payment</button></div></form>
+  ${b>0&&stageOf(j)==='Ready'?'<div class="sub" style="margin-top:8px">Collect the balance before arranging delivery.</div>':''}</div>`;
+}
+function wrecView(){
+  const r=S.wrec,w=S.wrk.find(x=>x.id===r.wid);if(!w){S.wrec=null;return '';}
+  const sm=weekSum(w,r.from),to=wkEnd(r.from);
+  return `<div class="sheetwrap"><div class="noprint bar"><button data-act="closerec">Back</button><button class="pri" data-act="print">Print receipt</button></div>
+  <div class="sheet" style="max-width:794px;margin:0 auto;font-size:13px"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px"><div><div style="font-size:18px;font-weight:700">${esc(BIZ.name)}</div><div>${esc(BIZ.addr)} · ${BIZ.phones.map(esc).join(' / ')}</div></div><div style="text-align:right"><div style="font-size:16px;font-weight:700">PASTING RECEIPT</div><div>${fmtD(r.from)} to ${fmtD(to)} ${to.slice(0,4)}</div></div></div>
+  <div style="margin:10px 0"><b>${esc(w.name)}</b>${w.no?' · '+esc(w.no):''}${w.idno?' · ID '+esc(w.idno):''}</div>
+  <table class="tbl"><thead><tr><th>Bag</th><th class="r">Pasted</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${sm.lines.map(l=>`<tr><td>${esc(l.item)}</td><td class="r">${l.qty}</td><td class="r">${rs2(l.rate)}</td><td class="r">${rs2(l.amt)}</td></tr>`).join('')}<tr><td colspan="3" class="r"><b>Total</b></td><td class="r"><b>${rs(sm.total)}</b></td></tr></tbody></table>
+  <div style="margin:14px 0 4px"><b>Details by date</b> <span class="sub">(check against your own record)</span></div>
+  <table class="tbl"><thead><tr><th>Date</th><th>Job</th><th>Bag</th><th class="r">Pasted</th><th class="r">Rejected</th></tr></thead><tbody>${sm.recs.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.job||'')}</td><td>${esc(x.item)}</td><td class="r">${esc(x.qty)}</td><td class="r">${+x.rej?esc(x.rej):''}</td></tr>`).join('')}</tbody></table>
+  <div class="sub" style="margin-top:8px">Rejected pieces are not paid. ${sm.paid?'Paid on '+esc(sm.paid.date)+'.':'Not yet paid.'}</div>
+  <div style="display:flex;justify-content:space-between;margin-top:40px;line-height:2"><div>Paid by: ____________________</div><div>Received by: ____________________ Date: ________</div></div></div></div>`;
+}
+function precView(){
+  const j=S.jobs.find(x=>x.id===S.prec.id),i=S.prec.i,p=j&&(j.pays||[])[i];if(!p){S.prec=null;return '';}
+  const upTo=(j.pays||[]).slice(0,i+1).reduce((a,x)=>a+n0(x.amt),0),bal=Math.max(0,n0(j.total)-upTo);
+  return `<div class="sheetwrap"><div class="noprint bar"><button data-act="closerec">Back</button><button class="pri" data-act="print">Print receipt</button></div>
+  <div class="sheet" style="max-width:560px;margin:0 auto;font-size:14px"><div style="border-bottom:2px solid #111;padding-bottom:8px"><div style="font-size:18px;font-weight:700">${esc(BIZ.name)}</div><div>${esc(BIZ.addr)} · ${BIZ.phones.map(esc).join(' / ')}</div></div>
+  <div style="font-size:16px;font-weight:700;margin:12px 0">PAYMENT RECEIPT</div>
+  <table class="kv"><tr><td>Customer</td><td>${esc(j.customer)}</td></tr><tr><td>Job</td><td>${esc(j.no)} · ${esc(j.product||'')}${j.qty?' · '+esc(j.qty)+' pcs':''}</td></tr><tr><td>Date</td><td>${esc(p.date||'')}</td></tr><tr><td>Received</td><td><b>${rs(p.amt)}</b>${p.method?' · '+esc(p.method):''}${p.note?' · '+esc(p.note):''}</td></tr><tr><td>Order total</td><td>${rs(j.total)}</td></tr><tr><td>Paid so far</td><td>${rs(upTo)}</td></tr><tr><td>Balance due</td><td><b>${rs(bal)}</b></td></tr></table>
+  <div style="margin-top:40px">Signature: ____________________</div></div></div>`;
+}
 function jobDetail(){
   const j=S.jobs.find(x=>x.id===S.jobView);
   if(!j){S.jobView=null;return jobsView();}
@@ -1218,6 +1302,7 @@ function jobDetail(){
   return `<button data-act="closejobview" style="margin-bottom:12px">Back to jobs</button>
   <div class="card"><h2><span>${esc(j.no)} · ${esc(j.customer)}</span></h2><div class="sub">${esc(item)}${j.qty?' · '+esc(j.qty)+' pcs':''}${j.route?' · '+esc(j.route):''}</div>
   <div class="grid"><div class="stat"><span>Outside steps</span><b>${ch.length}</b></div><div class="stat"><span>Outside cost</span><b>${cost}</b></div></div></div>
+  ${stepsCard(j)}${jobPayCard(j)}
   <div class="card"><h2><span>Outsourced chain</span></h2>${ch.length?ch.map((x,i)=>stepRow(j,x,i)).join(''):'<div class="empty">No outside steps yet. Add the first one below.</div>'}
   <form class="form" data-form="step" data-id="${j.id}" style="margin-top:14px">
   <div><label>Step</label><select name="kind">${STEPK.map(k=>opt(k,'')).join('')}</select></div>
@@ -1240,7 +1325,7 @@ document.addEventListener('click',e=>{
   if(!b){if(S.menu){S.menu=null;render();}return;}
   const {act,id,v,s}=b.dataset;
   if(act!=='menu'&&S.menu){S.menu=null;render();}
-  if(act==='nav'){S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.pid='';S.pform=null;S.bform=null;S.payform=null;S.pfilter='';S.ptype='';S.waybill=null;S.bizform=false;S.otype='';S.ophase='';S.ocust='';S.odue='';S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';render();window.scrollTo(0,0);}
+  if(act==='nav'){S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.pid='';S.pform=null;S.bform=null;S.payform=null;S.pfilter='';S.ptype='';S.waybill=null;S.bizform=false;S.otype='';S.ophase='';S.ocust='';S.odue='';S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';S.jq='';S.jtype='';S.jcust='';S.jstage='';S.jdue='';S.jchip='';S.ostat='';S.wweek=null;S.wrec=null;S.prec=null;render();window.scrollTo(0,0);}
   else if(act==='out'){signOut(auth);}
   else if(act==='att'){const k=S.date+'_'+id;if((S.att[k]||S.attHist[k])===s){save(deleteDoc(doc(db,'attendance',k)));delete S.att[k];delete S.attHist[k];}else{save(setDoc(doc(db,'attendance',k),{date:S.date,empId:id,status:s}));S.att[k]=s;S.attHist[k]=s;}render();}
   else if(act==='delemp'){if(confirm('Delete this employee?'))save(deleteDoc(doc(db,'employees',id)));}
@@ -1354,6 +1439,15 @@ document.addEventListener('click',e=>{
   else if(act==='sheet'){S.sheet=id;render();window.scrollTo(0,0);}
   else if(act==='closesheet'){S.sheet=null;render();}
   else if(act==='print'){window.print();}
+  else if(act==='jchip'){S.jchip=id;render();}
+  else if(act==='delpay'){if(confirm('Delete this payment?')){const j=S.jobs.find(x=>x.id===id);if(j){const pays=(j.pays||[]).filter((_,k)=>k!==+b.dataset.i);save(updateDoc(doc(db,'jobs',id),{pays,owing:Math.max(0,n0(j.total)-pays.reduce((a,x)=>a+n0(x.amt),0))>0}));}}}
+  else if(act==='payrec'){S.prec={id,i:+b.dataset.i};render();window.scrollTo(0,0);}
+  else if(act==='closerec'){S.wrec=null;S.prec=null;render();}
+  else if(act==='delconf'){save(updateDoc(doc(db,'jobs',id),{conf:null}));}
+  else if(act==='wwk'){S.wweek=addDays(S.wweek||monOf(today()),7*(+id));render();}
+  else if(act==='wrec'){S.wrec={wid:id,from:S.wweek||monOf(today())};render();window.scrollTo(0,0);}
+  else if(act==='wpaid'){const w=S.wrk.find(x=>x.id===id),from=S.wweek||monOf(today());if(w){const sm=weekSum(w,from);if(sm.lines.length&&confirm('Mark '+rs(sm.total)+' as paid to '+w.name+' for this week?'))save(updateDoc(doc(db,'workers',id),{wpaid:[...(w.wpaid||[]).filter(p=>p.from!==from),{from,to:wkEnd(from),amount:sm.total,date:today(),at:Date.now()}]}));}}
+  else if(act==='wunpaid'){const w=S.wrk.find(x=>x.id===id),from=S.wweek||monOf(today());if(w)save(updateDoc(doc(db,'workers',id),{wpaid:(w.wpaid||[]).filter(p=>p.from!==from)}));}
   else if(act==='deljob'){if(confirm('Delete this job?'))save(deleteDoc(doc(db,'jobs',id)));}
   else if(act==='deldel'){if(confirm('Delete this delivery?'))save(deleteDoc(doc(db,'deliveries',id)));}
   else if(act==='backup'){backup().catch(err=>{S.err='Backup failed. '+err.message;render();});}
@@ -1366,6 +1460,12 @@ document.addEventListener('change',e=>{
   else if(t.id==='aemp'){S.aeid=t.value;S.lopen=false;S.lvf={};loadAttEmp(t.value);render();}
   else if(t.id==='ptype'){S.ptype=t.value;render();}
   else if(t.classList&&t.classList.contains('osel')){const j=S.jobs.find(x=>x.id===t.dataset.id);if(j&&t.value!==stageOf(j))setStage(j,t.value);}
+  else if(t.classList&&t.classList.contains('rate')){save(setDoc(doc(db,'settings','business'),{rates:{[t.dataset.item]:n0(t.value)}},{merge:true}));}
+  else if(t.id==='ostat'){S.ostat=t.value;render();}
+  else if(t.id==='jtype'){S.jtype=t.value;render();}
+  else if(t.id==='jcust'){S.jcust=t.value;render();}
+  else if(t.id==='jstage'){S.jstage=t.value;render();}
+  else if(t.id==='jdue'){S.jdue=t.value;render();}
   else if(t.id==='otype'){S.otype=t.value;render();}
   else if(t.id==='ocust'){S.ocust=t.value;render();}
   else if(t.id==='odue'){S.odue=t.value;render();}
@@ -1406,6 +1506,8 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('input',e=>{
   if(e.target.name==='product'&&e.target.form&&e.target.form.dataset.form==='job')lists(e.target.form,false);
+  if(e.target.id==='jq'){S.jq=e.target.value;render();const q=document.getElementById('jq');q.focus();q.setSelectionRange(q.value.length,q.value.length);return;}
+  if(e.target.form&&e.target.form.dataset.form==='job'&&['total','advance'].includes(e.target.name)){const fe=e.target.form.elements,j0=S.jobs.find(x=>x.id===e.target.form.dataset.id),el=document.getElementById('balprev');if(el)el.textContent='Balance due: '+rs(Math.max(0,n0(fe.total.value)-(j0?paidOf(j0):n0(fe.advance?fe.advance.value:0))));}
   if(e.target.id==='q'){S.q=e.target.value;render();const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length);}
 });
 
@@ -1424,6 +1526,7 @@ document.addEventListener('submit',async e=>{
     if(d.code){const v0=findCode(d.code);d.code=v0?v0.code:d.code.trim();}
     else{const v=allVariants().find(x=>x.product===d.product&&x.size===(d.size||'')&&x.color===(d.color||'')&&dg(x.gsm)===dg(d.gsm));if(v)d.code=v.code;}
     d.extras=EXTRAS.map(e=>e[0]).filter(k=>d['x_'+k]);EXTRAS.forEach(e=>{delete d['x_'+e[0]];});
+    {const adv=n0(d.advance);delete d.advance;d.total=n0(d.total);if(f.dataset.id){const j0=S.jobs.find(x=>x.id===f.dataset.id)||{};d.owing=Math.max(0,d.total-paidOf(j0))>0;}else{d.pays=adv>0?[{amt:adv,date:today(),method:'',note:'Advance',at:Date.now()}]:[];d.owing=d.total-adv>0;}}
     try{
       if(f.dataset.id){save(setDoc(doc(db,'jobs',f.dataset.id),d,{merge:true}));}
       else{const n=await nextNo('job');save(addDoc(collection(db,'jobs'),{...d,no:'JOB-'+String(n).padStart(4,'0'),status:'New',hist:[{s:'New',at:Date.now()}],created:Date.now()}));}
@@ -1431,6 +1534,9 @@ document.addEventListener('submit',async e=>{
     }catch(x){S.err='Could not save the job. '+x.message;render();}
     return;
   }
+  if(kind==='jpay'){const j=S.jobs.find(x=>x.id===f.dataset.id);if(!j)return;const amt=n0(d.amt);if(amt<=0){S.err='Enter an amount.';render();return;}const pays=[...(j.pays||[]),{amt,date:d.date||today(),method:d.method||'',note:(d.note||'').trim(),at:Date.now()}];S.err='';save(updateDoc(doc(db,'jobs',j.id),{pays,owing:Math.max(0,n0(j.total)-pays.reduce((a,x)=>a+n0(x.amt),0))>0}));return;}
+  if(kind==='conf'){save(updateDoc(doc(db,'jobs',f.dataset.id),{conf:{at:new Date(d.at).getTime()||Date.now(),how:d.how||'',note:(d.note||'').trim()}}));return;}
+  if(kind==='snote'){const j=S.jobs.find(x=>x.id===f.dataset.id);if(!j)return;const k=f.dataset.s,sn={...(j.snotes||{})};sn[k]=[...(sn[k]||[]),{at:Date.now(),text:(d.text||'').trim()}];save(updateDoc(doc(db,'jobs',j.id),{snotes:sn}));return;}
   if(kind==='biz'){save(setDoc(doc(db,'settings','business'),{name:(d.name||'').trim(),addr:d.addr||'',phone:d.phone||''},{merge:true}));S.bizform=false;render();return;}
   if(kind==='partner'){
     const name=(d.name||'').trim();
@@ -1534,7 +1640,7 @@ document.addEventListener('submit',async e=>{
     if(f.dataset.id){save(setDoc(doc(db,'products',f.dataset.id),d,{merge:true}));S.editProd=null;}else{save(addDoc(collection(db,'products'),d));}
     S.prodForm=false;render();return;
   }
-  if(kind==='del'){save(addDoc(collection(db,'deliveries'),{...d,created:Date.now()}));f.reset();return;}
+  if(kind==='del'){const jb=S.jobs.find(x=>x.no===(d.job||'').trim());if(jb&&balOf(jb)>0&&!confirm(jb.no+' still has a balance of '+rs(balOf(jb))+'. Add this delivery anyway?'))return;save(addDoc(collection(db,'deliveries'),{...d,created:Date.now()}));f.reset();return;}
   if(kind==='emp'){save(addDoc(collection(db,'employees'),d));}
   else if(kind==='wrk'){save(addDoc(collection(db,'workers'),d));}
   else if(kind==='issue'){save(addDoc(collection(db,'ledger'),{...d,type:'issue',workerId:S.wid,done:false,created:Date.now()}));if(d.stage)moveStock(d.item,d.stage,-(+d.qty||0),'Issued to '+wname(S.wid),d.job);}
