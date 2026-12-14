@@ -668,6 +668,7 @@ button.pri.dng:hover{background:#cc3a3f;border-color:#cc3a3f}
 .rtiles span{display:block;font-size:10.5px;color:#666}
 .rtiles b{font-size:15px}
 @media print{.tscroll{overflow:visible}.sheet.rep *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.navs .grpbtn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;cursor:pointer;text-align:left;font-family:inherit}.grpbtn span{flex:1}.grpbtn i,.grpbtn em{font-style:normal}.shell.mini .grpbtn{display:none}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1355,7 +1356,8 @@ edit:'<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
 chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
-const NAV=[['SALES',[['quo','Quotations','list'],['inv','Invoices','job']]],['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['po','Purchase orders','job'],['grn','GRNs','dl'],['orders','Orders','list'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]],['INSIGHTS',[['reports','Reports','chart']]]];
+const NAV=[['OVERVIEW',[['home','Dashboard','dash']]],['SALES',[['quo','Quotations','list'],['inv','Invoices','job'],['del','Deliveries','truck']]],['PRODUCTION',[['jobs','Jobs','job'],['orders','Job tracking','list'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]],['STOCK AND PURCHASING',[['prod','Products','box'],['stock','Stock','house'],['po','Purchase orders','job'],['grn','GRNs','dl'],['partners','Partners','store']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['REPORTS',[['reports','Reports','chart']]]];
+const openGroups=(()=>{try{return JSON.parse(localStorage.getItem('pos_groups'))||{};}catch(_){return {};}})();
 const BC={orders:'r',wrk:'r',att:'a',jobs:'a',grn:''};
 let _dq=[],_dcur=null;
 function dlg(o){return new Promise(res=>{_dq.push({...o,res});if(!_dcur)nextDlg();});}
@@ -1549,7 +1551,7 @@ function render(){
     emp:['People','Employees','Everyone who works in your shop.',`<button data-act="csv" data-id="emp">${ic('dl')} Export</button><button class="pri" data-act="newemp">${ic('plus')} Add employee</button>`],
     att:['People','Attendance','Mark the day, check anyone\'s month, and record leave, all in one place.'],
     wrk:['Production','Outside workers','Profiles, ID cards, and the materials each worker holds.',`<button data-act="csv" data-id="wrk">${ic('dl')} Export</button><button class="pri" data-act="newwrk">${ic('plus')} Add worker</button>`],
-    orders:['Production','Orders','Track every order from artwork to delivery. Change stages and see what is late.'],
+    orders:['Production','Job tracking','Track every order from artwork to delivery. Change stages and see what is late.'],
     partners:['Production','Partners','Suppliers and outsource companies, with what you owe each.',`<button data-act="csv" data-id="partners">${ic('dl')} Export</button><button class="pri" data-act="pnew">${ic('plus')} Add partner</button>`],
     ledger:['Production','Issue and receive','Record materials issued to workers and products received back.'],
     stock:['Warehouse','Stock','What you hold in your warehouse, counted by stage.',`<button data-act="csv" data-id="stock">${ic('dl')} Export</button><button class="pri" data-act="newstock">${ic('plus')} Receive or adjust stock</button>`],
@@ -1568,7 +1570,7 @@ function render(){
   const t0=today(),bd={orders:S.jobs.filter(j=>isOpen(j)&&j.due&&j.due<t0).length,wrk:S.txn.filter(isOverdue).length,att:S.emp.filter(e=>isActive(e)&&works(e,t0)&&!stAt(e.id,t0)).length,jobs:S.jobs.filter(unpaidFin).length,grn:S.grns.filter(g=>g.status==='Draft').length};
   el.innerHTML=`<div class="shell ${S.mini?'mini':''} ${S.sideOpen?'sopen':''}"><aside><div class="brand"><i class="logo">${ic('print')}</i><b>PressOS</b><span class="tag">Manager</span></div>
   
-  <div class="navs">${nav.map(([g,items])=>`<div class="grp">${g}</div>${items.map(([k,l,i])=>`<button class="ni ${S.view===k?'on':''}" data-act="nav" data-v="${k}" title="${l}">${ic(i)}<span>${l}</span>${bd[k]?`<em class="nbadge ${BC[k]||''}">${bd[k]}</em>`:''}</button>`).join('')}`).join('')}</div>
+  <div class="navs">${nav.map(([g,items])=>{const solo=items.length===1,open=solo||S.mini||g===grpName||openGroups[g],n=items.reduce((t,[k])=>t+(bd[k]||0),0);return `${solo?'':`<button class="grp grpbtn" data-act="grp" data-id="${g}" aria-expanded="${!!open}"><span>${g}</span>${!open&&n?`<em>${n}</em>`:''}<i>${open?'−':'+'}</i></button>`}${open?items.map(([k,l,i])=>`<button class="ni ${S.view===k?'on':''}" data-act="nav" data-v="${k}" title="${l}">${ic(i)}<span>${l}</span>${bd[k]?`<em class="nbadge ${BC[k]||''}">${bd[k]}</em>`:''}</button>`).join(''):''}`;}).join('')}</div>
   <div class="foot"><button class="ni" data-act="backup" title="Backup data">${ic('dl')}<span>Backup data</span></button><button class="ni" data-act="out" title="Sign out">${ic('out')}<span>Sign out</span></button></div></aside>
   <div class="scrim" data-act="side"></div>
   <div class="wrapper"><header class="topbar noprint"><button class="tbtn" data-act="side" aria-label="Toggle menu">${ic('menu')}</button>
@@ -2205,6 +2207,7 @@ document.addEventListener('click',async e=>{
   else if(act==='qinv'){const p=S.quotes.find(x=>x.id===id);if(p){S.view='inv';S.poid='';S.pof={...blankPo(),party:p.party,phone:p.phone,notes:p.notes,lines:p.lines.map(l=>({...l}))};render();window.scrollTo(0,0);}}
   else if(act==='ipay'){const p=S.invoices.find(x=>x.id===id);if(p){const r=await askDlg({title:'Record payment',ok:'Save payment',fields:[{name:'amt',label:'Amount received (Rs)',type:'number',required:true,value:+(poTotal(p)-n0(p.paid)).toFixed(2)}]});if(r&&n0(r.amt)>0)save(updateDoc(doc(db,'invoices',id),{paid:n0(p.paid)+n0(r.amt)}));}}
   else if(act==='varprice'){const x=S.variants.find(y=>y.id===id);if(x){const r=await askDlg({title:'Prices for '+x.code,sub:'Leave blank to use the product price.',ok:'Save prices',fields:[{name:'buy',label:'Buying price per piece (Rs)',type:'number',value:x.buy||''},{name:'sell',label:'Selling price per piece (Rs)',type:'number',value:x.sell||''}]});if(r)save(updateDoc(doc(db,'variants',id),{buy:r.buy,sell:r.sell}));}}
+  else if(act==='grp'){openGroups[id]=!openGroups[id];try{localStorage.setItem('pos_groups',JSON.stringify(openGroups));}catch(_){}render();}
   else if(act==='newgrn'){S.view='grn';S.gf=blankGf();S.gview=null;render();window.scrollTo(0,0);}
   else if(act==='gclose'){S.gf=null;render();}
   else if(act==='gback'){S.gview=null;render();}
