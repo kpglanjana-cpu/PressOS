@@ -694,7 +694,7 @@ const db=initializeFirestore(fb,{localCache:persistentLocalCache()});
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATUS=[['present','Present'],['late','Late'],['half','Half day'],['leave','Leave'],['absent','Absent']];
-const S={eid:null,emonth:ymd(new Date()).slice(0,7),erole:'',estat:'',eids:{},mini:(()=>{try{return !!localStorage.getItem('pos_mini');}catch(_){return false;}})(),sideOpen:false,umenu:false,user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,otype:'',ophase:'',ocust:'',odue:'',oview:'list',waybill:null,biz:{},bizform:false,partners:[],bills:[],payments:[],pid:'',pform:null,bform:null,payform:null,pfilter:'',ptype:'',leaves:[],lopen:false,llen:'full',lvf:{},attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
+const S={pos:[],pof:null,poid:'',poprint:'',postat:'',eid:null,emonth:ymd(new Date()).slice(0,7),erole:'',estat:'',eids:{},mini:(()=>{try{return !!localStorage.getItem('pos_mini');}catch(_){return false;}})(),sideOpen:false,umenu:false,user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,otype:'',ophase:'',ocust:'',odue:'',oview:'list',waybill:null,biz:{},bizform:false,partners:[],bills:[],payments:[],pid:'',pform:null,bform:null,payform:null,pfilter:'',ptype:'',leaves:[],lopen:false,llen:'full',lvf:{},attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
 let unsubs=[];
 
 const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d;};
@@ -715,6 +715,7 @@ function listen(){
   merged('partners',[C('partners')],r=>{S.partners=r.sort((a,b)=>a.name.localeCompare(b.name));});
   merged('bills',[query(C('bills'),where('date','>=',ymd(daysAgo(400)))),query(C('bills'),where('open','==',true))],r=>{S.bills=r;});
   merged('payments',[query(C('payments'),where('date','>=',ymd(daysAgo(400))))],r=>{S.payments=r;});
+  merged('pos',[C('pos')],r=>{S.pos=r.sort((a,b)=>(b.created||0)-(a.created||0));});
   merged('stock',[C('stock')],r=>{S.stock=r;});
   merged('moves',[query(C('moves'),where('created','>=',daysAgo(30).getTime()))],r=>{S.moves=r;});
   merged('attendance',[query(C('attendance'),where('date','>=',ymd(daysAgo(60))))],r=>{S.att={};r.forEach(x=>{S.att[x.id]=x.status;});});
@@ -1212,7 +1213,7 @@ function partnerProfile(p){
   <div class="sub" style="margin-bottom:10px">${p.supplies?esc(p.supplies)+' · ':''}Pays in ${esc(p.terms||30)} days${p.lead?' · lead time about '+esc(p.lead)+' days':''}</div>
   <div class="grid"><div class="stat"><span>You owe</span><b>${money(T.owed)}</b>${T.credit?`<small>includes ${money(T.credit)} credit</small>`:''}</div><div class="stat tc-b"><span>Overdue</span><b>${money(T.over)}</b></div><div class="stat tc-p"><span>Paid this month</span><b>${money(T.paidm)}</b></div></div>
   ${S.bform?billForm(p):''}${S.payform?payForm(p):''}
-  <div class="opts" style="margin-top:12px"><button class="pri" data-act="bnew">+ Record bill</button><button data-act="pynew">+ Record payment</button></div></div>
+  <div class="opts" style="margin-top:12px"><button class="pri" data-act="bnew">+ Record bill</button><button data-act="pynew">+ Record payment</button><button data-act="ponew" data-id="${p.id}">+ New PO</button></div></div>
   <div class="card etable"><h2><span>Bills and payments</span></h2>${rows.length?`<table class="tbl"><colgroup><col style="width:62px"><col style="width:76px"><col><col style="width:84px"><col style="width:110px"><col style="width:40px"></colgroup><thead><tr><th>Date</th><th>Type</th><th>Details</th><th class="r">Amount</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(row).join('')}</tbody></table>`:'<div class="empty">No bills or payments yet. Click Record bill when they send an invoice.</div>'}</div>
   <div class="two"><div class="card"><h2><span>Reliability</span></h2><table class="kv"><tr><td>Deliveries (GRNs)</td><td>${gp.length}</td></tr><tr><td>Came in short</td><td>${short?`<span class="amb">${short}</span>`:0}</td></tr><tr><td>Rejected items</td><td>${pct.toFixed(1)}%</td></tr><tr><td>Jobs sent</td><td>${js.length}</td></tr></table></div>
   <div class="card"><h2><span>Rates</span><button class="sm" data-act="rateadd" data-id="${p.id}">+ Add rate</button></h2>${rates.length?rates.map((r,i)=>`<div class="row"><span>${esc(r.item)}</span><span>${esc(r.price)} <button class="kebab" data-act="ratedel" data-id="${p.id}" data-i="${i}" aria-label="Remove rate">×</button></span></div>`).join(''):'<div class="empty">No rates saved yet.</div>'}${p.notes?`<div class="sub" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px">${esc(p.notes)}</div>`:''}</div></div>
@@ -1352,7 +1353,7 @@ edit:'<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
 chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
-const NAV=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['grn','GRNs','dl'],['orders','Orders','list'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]],['INSIGHTS',[['reports','Reports','chart']]]];
+const NAV=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['po','Purchase orders','job'],['grn','GRNs','dl'],['orders','Orders','list'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]],['INSIGHTS',[['reports','Reports','chart']]]];
 const BC={orders:'r',wrk:'r',att:'a',jobs:'a',grn:''};
 let _dq=[],_dcur=null;
 function dlg(o){return new Promise(res=>{_dq.push({...o,res});if(!_dcur)nextDlg();});}
@@ -1441,12 +1442,95 @@ function gsGo(k,id){
 }
 
 
+/* ===== Purchase orders ===== */
+const blankPoLine=()=>({item:'',qty:'',unit:'pcs',rate:''});
+const blankPo=p=>({id:'',no:'',date:today(),need:'',party:p?p.name:'',phone:p?p.phone||'':'',notes:'',lines:[blankPoLine()]});
+const poTotal=p=>(p.lines||[]).reduce((a,l)=>a+n0(l.qty)*n0(l.rate),0);
+const poPartner=name=>S.partners.find(x=>sameName(x.name,name));
+function waNumber(v){let n=String(v||'').split(/[\/,]/)[0].replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);else if(n.startsWith('0'))n='94'+n.slice(1);else if(n.length===9&&n.startsWith('7'))n='94'+n;return n.length>=10&&n.length<=15?n:'';}
+/* Received status comes from posted GRNs whose reference is the PO number. */
+function poStatus(p){
+  if(p.status==='Cancelled')return 'Cancelled';
+  const gs=S.grns.filter(g=>g.status==='Posted'&&sameName(g.ref,p.no));
+  if(!gs.length)return p.status||'Draft';
+  const got={},want={};
+  gs.forEach(g=>(g.lines||[]).forEach(l=>{const k=(l.item||'').toLowerCase();got[k]=(got[k]||0)+n0(l.received);}));
+  (p.lines||[]).forEach(l=>{const k=l.item.toLowerCase();want[k]=(want[k]||0)+n0(l.qty);});
+  return Object.keys(want).every(k=>(got[k]||0)>=want[k])?'Received':'Part received';
+}
+const poPill=p=>{const s=poStatus(p);return `<span class="pill ${s==='Received'?'ok':s==='Cancelled'?'bad':s==='Sent'?'':'warn'}">${s}</span>`;};
+const poLineName=l=>{const d=itemLabel(l.item);return d&&d!==l.item?l.item+' - '+d:l.item;};
+function poMessage(p){
+  const t=poTotal(p);
+  return [`*PURCHASE ORDER ${p.no}*`,BIZ.name,BIZ.addr,BIZ.phones.join(' / '),'',`To: ${p.party}`,`Date: ${fmtD(p.date)}`,p.need?`Needed by: ${fmtD(p.need)}`:null,'',
+    ...p.lines.map((l,i)=>`${i+1}. ${poLineName(l)}\n    Qty: ${l.qty} ${l.unit||''}${n0(l.rate)?` x ${rs2(l.rate)} = ${rs2(n0(l.qty)*n0(l.rate))}`:''}`),
+    t?`\n*Total: ${rs2(t)}*`:null,p.notes?`\nNotes: ${p.notes}`:null,'','Please confirm this order and the delivery date.'].filter(x=>x!==null).join('\n');
+}
+function poForm(){
+  const p=S.pof;
+  const inp=(k,l,t,extra)=>`<div><label>${l}</label><input data-po="${k}" type="${t}" value="${esc(p[k])}" ${extra||''}></div>`;
+  const cell=(l,i,k,t,extra)=>`<td><input data-po="${k}" data-i="${i}" type="${t}" value="${esc(l[k])}" aria-label="${k}" ${extra||''}></td>`;
+  return `<div class="card"><h2><span>${p.id?'Edit '+esc(p.no):'New purchase order'}</span></h2><div class="form">
+  ${inp('party','Supplier','text','list="dl-partners" autocomplete="off"')}${inp('phone','WhatsApp number','tel','placeholder="077 123 4567"')}${inp('date','Order date','date')}${inp('need','Needed by','date')}
+  <div class="full" style="overflow-x:auto"><table class="tbl" style="min-width:520px"><colgroup><col><col style="width:90px"><col style="width:80px"><col style="width:110px"><col style="width:40px"></colgroup><thead><tr><th>Item or code</th><th>Qty</th><th>Unit</th><th>Rate (Rs)</th><th></th></tr></thead><tbody>
+  ${p.lines.map((l,i)=>`<tr>${cell(l,i,'item','text','list="dl-stock" autocomplete="off"')}${cell(l,i,'qty','number','min="0" step="any"')}${cell(l,i,'unit','text')}${cell(l,i,'rate','number','min="0" step="any"')}<td><button type="button" class="kebab" data-act="pormline" data-i="${i}" aria-label="Remove line">×</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="full"><button type="button" data-act="poaddline">+ Add item</button> <span class="sub">Total: <b id="pototal">${rs2(poTotal(p))}</b></span></div>
+  <div class="full"><label>Notes for the supplier</label><textarea data-po="notes" rows="2">${esc(p.notes)}</textarea></div>
+  <div class="full"><button class="pri" data-act="posave">Save purchase order</button> <button type="button" data-act="poclose">Cancel</button></div></div></div>`;
+}
+async function savePo(){
+  const f=S.pof;if(!f)return;
+  const lines=f.lines.filter(l=>(l.item||'').trim()).map(l=>({item:l.item.trim(),qty:n0(l.qty),unit:(l.unit||'').trim(),rate:n0(l.rate)}));
+  if(!f.party.trim())return toast('Enter the supplier name',1);
+  if(!lines.length||lines.some(l=>l.qty<=0))return toast('Each item needs a quantity',1);
+  if(f.phone.trim()&&!waNumber(f.phone))return toast('Check the WhatsApp number',1);
+  try{
+    const no=f.id?f.no:'PO-'+String(await nextNo('po')).padStart(4,'0');
+    const ref=f.id?doc(db,'pos',f.id):doc(collection(db,'pos'));
+    const data={no,date:f.date||today(),need:f.need||'',party:f.party.trim(),phone:f.phone.trim(),notes:(f.notes||'').trim(),lines,status:'Draft'};
+    if(!f.id)data.created=Date.now();
+    save(setDoc(ref,data,{merge:true}));
+    S.pof=null;S.poid=ref.id;render();window.scrollTo(0,0);
+  }catch(x){toast('Could not save the PO. Check your connection.',1);}
+}
+async function sendPo(id){
+  const p=S.pos.find(x=>x.id===id);if(!p)return;
+  window.open('https://wa.me/'+waNumber(p.phone)+'?text='+encodeURIComponent(poMessage(p)),'_blank','noopener');
+  if(poStatus(p)==='Draft'&&await confirmDlg('Did you press send in WhatsApp for '+p.no+'?',{ok:'Yes, mark as sent',title:'Mark as sent'}))save(updateDoc(doc(db,'pos',id),{status:'Sent',sentAt:Date.now()}));
+}
+function poDetail(p){
+  const s=poStatus(p),open=['Draft','Sent'].includes(s);
+  return `<div class="dtop"><button class="linkb" data-act="poback">${ic('left')} All purchase orders</button><span class="acts">${open?`<button data-act="poedit" data-id="${p.id}">${ic('edit')} Edit</button><button class="del" data-act="pocancel" data-id="${p.id}">Cancel PO</button>`:''}</span></div>
+  <div class="card"><h2><span>${esc(p.no)} ${poPill(p)}</span></h2><div class="sub">${esc(p.party)} · ${p.phone?esc(p.phone):'No number, you will pick the chat in WhatsApp'}${p.sentAt?' · sent '+fmtDT(p.sentAt):''}</div>
+  <div class="acts2">${s!=='Cancelled'?`<button class="pri" style="background:#128c4a;border-color:#128c4a" data-act="powa" data-id="${p.id}">Send on WhatsApp</button><button data-act="pocopy" data-id="${p.id}">Copy message</button>`:''}<button data-act="poprint" data-id="${p.id}">Print or save PDF</button>${['Sent','Part received'].includes(s)?`<button data-act="pogrn" data-id="${p.id}">Receive goods (GRN)</button>`:''}</div></div>
+  <div class="card"><h2><span>Message preview</span></h2><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(poMessage(p))}</div></div>`;
+}
+function poView(){
+  if(S.pof)return poForm();
+  const cur=S.poid&&S.pos.find(x=>x.id===S.poid);
+  if(cur)return poDetail(cur);
+  const q=S.q.toLowerCase();
+  const list=S.pos.filter(p=>(!S.postat||poStatus(p)===S.postat)&&(!q||(p.no+' '+p.party).toLowerCase().includes(q)));
+  return `<div class="card etable"><div class="filters">${sbox('q','Search by PO number or supplier',S.q)}</div>
+  <div class="chips2">${['','Draft','Sent','Part received','Received','Cancelled'].map(x=>`<button class="chipf ${(S.postat||'')===x?'on':''}" data-act="postat" data-id="${x}">${x||'All'}</button>`).join('')}</div>
+  ${list.length?`<table class="tbl"><colgroup><col style="width:100px"><col><col class="hm" style="width:90px"><col class="hm" style="width:120px"><col style="width:120px"></colgroup><thead><tr><th>PO</th><th>Supplier</th><th class="hm">Date</th><th class="hm r">Total</th><th>Status</th></tr></thead><tbody>${list.map(p=>`<tr data-act="poopen" data-id="${p.id}"><td><b>${esc(p.no)}</b></td><td class="ell">${esc(p.party)}</td><td class="hm">${fmtD(p.date)}</td><td class="hm r">${poTotal(p)?rs2(poTotal(p)):'—'}</td><td>${poPill(p)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">${S.pos.length?'No purchase orders match.':'No purchase orders yet. Click New PO to create one.'}</div>`}</div>`;
+}
+function poPrintView(){
+  const p=S.pos.find(x=>x.id===S.poprint);if(!p)return '';
+  return `<div class="sheetwrap"><div class="noprint bar"><button data-act="poprintclose">Back</button><button class="pri" data-act="print">Print or save PDF</button></div>
+  <div class="sheet rep"><div style="display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #111;padding-bottom:8px;flex-wrap:wrap"><div><b style="font-size:17px">${esc(BIZ.name)}</b><div>${esc(BIZ.addr)}</div><div>${BIZ.phones.map(esc).join(' / ')}</div></div><div style="text-align:right"><b style="font-size:17px">Purchase order</b><div>${esc(p.no)}</div><div>${fmtD(p.date)}</div></div></div>
+  <p><b>Supplier:</b> ${esc(p.party)}${p.need?`<br><b>Needed by:</b> ${fmtD(p.need)}`:''}</p>
+  <table class="tbl"><colgroup><col><col style="width:90px"><col style="width:100px"><col style="width:110px"></colgroup><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${p.lines.map(l=>`<tr><td>${esc(poLineName(l))}</td><td class="r">${esc(l.qty)} ${esc(l.unit)}</td><td class="r">${n0(l.rate)?rs2(l.rate):''}</td><td class="r">${n0(l.rate)?rs2(l.qty*l.rate):''}</td></tr>`).join('')}</tbody></table>
+  ${poTotal(p)?`<p style="text-align:right"><b>Total: ${rs2(poTotal(p))}</b></p>`:''}${p.notes?`<p style="white-space:pre-wrap">${esc(p.notes)}</p>`:''}<p style="margin-top:48px">Authorised by: ______________________</p></div></div>`;
+}
+
 function render(){
   const el=document.getElementById('app');
   if(!S.user){el.innerHTML='<div class="loginwrap">'+loginView()+'</div>';return;}
   if(S.sheet){const h=sheetView();if(h){el.innerHTML=h;return;}}
   if(S.wrec){const h=wrecView();if(h){el.innerHTML=h;return;}}
   if(S.prec){const h=precView();if(h){el.innerHTML=h;return;}}
+  if(S.poprint){const h=poPrintView();if(h){el.innerHTML=h;return;}}
   if(S.rprint){const h=repPrintView();if(h){el.innerHTML=h;return;}}
   const nav=NAV;
   const H={
@@ -1458,12 +1542,13 @@ function render(){
     partners:['Production','Partners','Suppliers and outsource companies, with what you owe each.',`<button data-act="csv" data-id="partners">${ic('dl')} Export</button><button class="pri" data-act="pnew">${ic('plus')} Add partner</button>`],
     ledger:['Production','Issue and receive','Record materials issued to workers and products received back.'],
     stock:['Warehouse','Stock','What you hold in your warehouse, counted by stage.',`<button data-act="csv" data-id="stock">${ic('dl')} Export</button><button class="pri" data-act="newstock">${ic('plus')} Receive or adjust stock</button>`],
+    po:['Warehouse','Purchase orders','Order from suppliers and send each PO on WhatsApp.',`<button class="pri" data-act="ponew">${ic('plus')} New PO</button>`],
     grn:['Warehouse','Goods received','Every delivery into your warehouse, with its GRN number.',`<button data-act="csv" data-id="grn">${ic('dl')} Export</button><button class="pri" data-act="newgrn">${ic('plus')} New GRN</button>`],
     prod:['Production','Products','Tick variations, add sizes and colors, and PressOS builds every variant with its own code.',`<button data-act="newcat">+ Category</button><button class="pri" data-act="newprod">+ Add product</button>`],
     jobs:['Production','Jobs','Enter each job here. Print its production sheet and waybill together on one A4 page.',`<button data-act="csv" data-id="jobs">${ic('dl')} Export</button><button class="pri" data-act="newjob">${ic('plus')} New job</button>`],
     del:['Production','Deliveries','Track dispatches and tracking numbers.'],
     reports:['Insights','Reports','Monthly attendance, stock and order reports. Preview them here, then download as CSV or print.']}[S.view];
-  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,grn:grnView,partners:partnersView,orders:ordersView,reports:reportsView}[S.view]();
+  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,po:poView,grn:grnView,partners:partnersView,orders:ordersView,reports:reportsView}[S.view]();
   const y0=window.scrollY||0,nv0=document.querySelector('.navs'),ns0=nv0?nv0.scrollTop:0;
   const em=S.user.email||'',ini=(em[0]||'M').toUpperCase(),grpName=(nav.find(([g,it])=>it.some(x=>x[0]===S.view))||['OVERVIEW'])[0];
   const hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
@@ -1607,7 +1692,7 @@ function shrink(file,max){return new Promise((res,rej)=>{const im=new Image();im
 async function nextNo(k){return runTransaction(db,async t=>{const r=doc(db,'meta','counters');const sn=await t.get(r);const n=(sn.exists()?sn.data()[k]||0:0)+1;t.set(r,{[k]:n},{merge:true});return n;});}
 async function backup(){
   const out={};
-  for(const c of ['employees','workers','categories','products','variants','worker_ids','emp_ids','settings','partners','bills','payments','leaves','grns','grn_imgs','stock','moves','attendance','ledger','jobs','deliveries']){const x=await getDocs(collection(db,c));out[c]=x.docs.map(d=>({id:d.id,...d.data()}));}
+  for(const c of ['employees','workers','categories','products','variants','worker_ids','emp_ids','settings','partners','bills','payments','leaves','pos','grns','grn_imgs','stock','moves','attendance','ledger','jobs','deliveries']){const x=await getDocs(collection(db,c));out[c]=x.docs.map(d=>({id:d.id,...d.data()}));}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='pressos-backup-'+today()+'.json';a.click();
 }
 
@@ -2030,7 +2115,7 @@ document.addEventListener('click',async e=>{
   if(act!=='umenu'&&S.umenu){S.umenu=false;render();}
   if(act==='side'){if(window.innerWidth<=991)S.sideOpen=!S.sideOpen;else{S.mini=!S.mini;try{localStorage.setItem('pos_mini',S.mini?'1':'');}catch(_){}}render();return;}
   if(act==='umenu'){S.umenu=!S.umenu;render();return;}
-  if(act==='nav'){S.sideOpen=false;S.eid=null;S.erole='';S.estat='';S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.pid='';S.pform=null;S.bform=null;S.payform=null;S.pfilter='';S.ptype='';S.waybill=null;S.bizform=false;S.otype='';S.ophase='';S.ocust='';S.odue='';S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';S.jq='';S.jtype='';S.jcust='';S.jstage='';S.jdue='';S.jchip='';S.ostat='';S.wweek=null;S.wrec=null;S.prec=null;S.rprint=null;render();window.scrollTo(0,0);}
+  if(act==='nav'){S.pof=null;S.poid='';S.poprint='';S.postat='';S.sideOpen=false;S.eid=null;S.erole='';S.estat='';S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.pid='';S.pform=null;S.bform=null;S.payform=null;S.pfilter='';S.ptype='';S.waybill=null;S.bizform=false;S.otype='';S.ophase='';S.ocust='';S.odue='';S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';S.jq='';S.jtype='';S.jcust='';S.jstage='';S.jdue='';S.jchip='';S.ostat='';S.wweek=null;S.wrec=null;S.prec=null;S.rprint=null;render();window.scrollTo(0,0);}
   else if(act==='out'){signOut(auth);}
   else if(act==='csv'){exportCsv(id);}
   else if(act==='rtab'){S.rtab=id;render();}
@@ -2086,6 +2171,21 @@ document.addEventListener('click',async e=>{
       validate:v=>(+v.qty>0?'':'Enter a quantity above zero.'),
       preview:v=>{const q=+v.qty||0,after=cur+(add?q:-q);return '<div class="dprev"><div><span>Now</span><b>'+cur+'</b></div><div class="arr">→</div><div><span>After</span><b class="'+(after<0?'red':(q?(add?'okc':'amb'):''))+'">'+after+'</b></div>'+(unit?'<small>'+esc(unit)+'</small>':'')+'</div>'+(after<0?'<div class="dwarn">This is more than you have in stock.</div>':'');}});
     if(r){const q=+r.qty;moveStock(x.item,x.stage,add?q:-q,(r.why||'').trim()||(add?'Manual add':'Manual removal'),'');}}}
+  else if(act==='ponew'){const p=id&&S.partners.find(x=>x.id===id);S.view='po';S.pof=blankPo(p);S.poid='';render();window.scrollTo(0,0);}
+  else if(act==='poopen'){S.poid=id;render();window.scrollTo(0,0);}
+  else if(act==='poback'){S.poid='';render();}
+  else if(act==='poedit'){const p=S.pos.find(x=>x.id===id);if(p){S.pof={...blankPo(),...p,lines:p.lines.map(l=>({...l}))};render();}}
+  else if(act==='poclose'){S.pof=null;render();}
+  else if(act==='poaddline'){S.pof.lines.push(blankPoLine());render();}
+  else if(act==='pormline'){if(S.pof.lines.length>1)S.pof.lines.splice(+b.dataset.i,1);render();}
+  else if(act==='posave'){b.disabled=true;await savePo();b.disabled=false;}
+  else if(act==='postat'){S.postat=id;render();}
+  else if(act==='powa'){sendPo(id);}
+  else if(act==='pocopy'){const p=S.pos.find(x=>x.id===id);if(p)navigator.clipboard.writeText(poMessage(p)).then(()=>toast('Message copied')).catch(()=>toast('Could not copy',1));}
+  else if(act==='pocancel'){if(await confirmDlg('Cancel this purchase order?'))save(updateDoc(doc(db,'pos',id),{status:'Cancelled'}));}
+  else if(act==='poprint'){S.poprint=id;render();window.scrollTo(0,0);}
+  else if(act==='poprintclose'){S.poprint='';render();}
+  else if(act==='pogrn'){const p=S.pos.find(x=>x.id===id);if(p){S.view='grn';S.gview=null;S.gf={...blankGf(),party:p.party,ref:p.no,lines:p.lines.map(l=>({...blankLine(),item:l.item,ordered:String(l.qty)}))};render();window.scrollTo(0,0);}}
   else if(act==='newgrn'){S.view='grn';S.gf=blankGf();S.gview=null;render();window.scrollTo(0,0);}
   else if(act==='gclose'){S.gf=null;render();}
   else if(act==='gback'){S.gview=null;render();}
@@ -2236,6 +2336,11 @@ document.addEventListener('change',e=>{
   else if(t.classList.contains('pfile')&&t.files&&t.files[0]){shrink(t.files[0]).then(img=>updChain(t.dataset.id,c=>{const x=c[+t.dataset.i];x.proof={...(x.proof||{}),img,status:(x.proof||{}).status||'None'};})).catch(()=>{S.err='Could not read that image.';render();});}
 });
 document.addEventListener('input',e=>{
+  const k=e.target.dataset.po;
+  if(k&&S.pof){const i=e.target.dataset.i;
+    if(i!==undefined)S.pof.lines[+i][k]=e.target.value;else S.pof[k]=e.target.value;
+    if(k==='party'){const x=poPartner(e.target.value);if(x&&x.phone){S.pof.phone=x.phone;const el=document.querySelector('[data-po="phone"]');if(el)el.value=x.phone;}}
+    const t=document.getElementById('pototal');if(t)t.textContent=rs2(poTotal(S.pof));return;}
   if(e.target.id==='gsq'){S.gsq=e.target.value;render();return;}
   if(e.target.name==='product'&&e.target.form&&e.target.form.dataset.form==='job')lists(e.target.form,false);
   if(e.target.id==='jq'){S.jq=e.target.value;render();const q=document.getElementById('jq');q.focus();q.setSelectionRange(q.value.length,q.value.length);return;}
