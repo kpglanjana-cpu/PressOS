@@ -694,7 +694,7 @@ const db=initializeFirestore(fb,{localCache:persistentLocalCache()});
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STATUS=[['present','Present'],['late','Late'],['half','Half day'],['leave','Leave'],['absent','Absent']];
-const S={pos:[],pof:null,poid:'',poprint:'',postat:'',eid:null,emonth:ymd(new Date()).slice(0,7),erole:'',estat:'',eids:{},mini:(()=>{try{return !!localStorage.getItem('pos_mini');}catch(_){return false;}})(),sideOpen:false,umenu:false,user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,otype:'',ophase:'',ocust:'',odue:'',oview:'list',waybill:null,biz:{},bizform:false,partners:[],bills:[],payments:[],pid:'',pform:null,bform:null,payform:null,pfilter:'',ptype:'',leaves:[],lopen:false,llen:'full',lvf:{},attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
+const S={quotes:[],invoices:[],pos:[],pof:null,poid:'',poprint:'',postat:'',eid:null,emonth:ymd(new Date()).slice(0,7),erole:'',estat:'',eids:{},mini:(()=>{try{return !!localStorage.getItem('pos_mini');}catch(_){return false;}})(),sideOpen:false,umenu:false,user:null,view:'home',date:ymd(new Date()),wid:null,emp:[],att:{},wrk:[],txn:[],jobs:[],del:[],cats:[],prods:[],variants:[],pf:null,wform:null,ids:{},zoom:null,wfilter:'',grns:[],gf:null,gview:null,gimgs:{},gper:'',gsrc:'',gstat:'',sstage:'',sstat:'',ssize:'',scolor:'',sform:false,sall:false,otype:'',ophase:'',ocust:'',odue:'',oview:'list',waybill:null,biz:{},bizform:false,partners:[],bills:[],payments:[],pid:'',pform:null,bform:null,payform:null,pfilter:'',ptype:'',leaves:[],lopen:false,llen:'full',lvf:{},attHist:{},amL:{},aeL:{},amonth:ymd(new Date()).slice(0,7),aeid:'',lvstat:'',lvemp:'',lvtype:'',lemp:'',eform:null,pstat:'',plim:100,menu:null,ltype:'issue',lw:'',lstat:'',lworker:'',ledit:null,editProd:null,prodForm:false,catSel:'',open:{},stock:[],moves:[],jobView:null,q:'',sheet:null,editJob:null,jobForm:false,err:'',loginErr:''};
 let unsubs=[];
 
 const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return d;};
@@ -716,6 +716,8 @@ function listen(){
   merged('bills',[query(C('bills'),where('date','>=',ymd(daysAgo(400)))),query(C('bills'),where('open','==',true))],r=>{S.bills=r;});
   merged('payments',[query(C('payments'),where('date','>=',ymd(daysAgo(400))))],r=>{S.payments=r;});
   merged('pos',[C('pos')],r=>{S.pos=r.sort((a,b)=>(b.created||0)-(a.created||0));});
+  merged('quotes',[C('quotes')],r=>{S.quotes=r.sort((a,b)=>(b.created||0)-(a.created||0));});
+  merged('invoices',[C('invoices')],r=>{S.invoices=r.sort((a,b)=>(b.created||0)-(a.created||0));});
   merged('stock',[C('stock')],r=>{S.stock=r;});
   merged('moves',[query(C('moves'),where('created','>=',daysAgo(30).getTime()))],r=>{S.moves=r;});
   merged('attendance',[query(C('attendance'),where('date','>=',ymd(daysAgo(60))))],r=>{S.att={};r.forEach(x=>{S.att[x.id]=x.status;});});
@@ -753,7 +755,7 @@ function homeView(){
   const tr=S.del.filter(d=>['Dispatched','In transit'].includes(d.status));
   const po=S.partners.map(pTotals),owedT=po.reduce((a,x)=>a+Math.max(0,x.owed),0),overT=po.reduce((a,x)=>a+x.over,0);
   const W=(lbl,val,sm,icn,col,red,nv)=>`<div class="stat wid" ${nv?`data-act="nav" data-v="${nv}"`:''}><div class="wtop"><span>${lbl}</span><i class="sico c-${col}">${ic(icn)}</i></div><b class="${red?'red':''}">${val}</b><small>${sm}</small></div>`;
-  return `<div class="welcome"><div><b>Welcome back to ${esc(BIZ.name)}.</b> ${wk7.length} job${wk7.length===1?'':'s'} due this week${lj.length?`, <span class="red">${lj.length} already overdue</span>`:''}${uf.length?` and ${rs(uf.reduce((a,j)=>a+balOf(j),0))} waiting to be collected`:''}.</div><button class="pri sm" data-act="nav" data-v="orders">View orders</button></div>
+  return `<div class="welcome"><div><b>Welcome back.</b> ${wk7.length} job${wk7.length===1?'':'s'} due this week${lj.length?`, <span class="red">${lj.length} already overdue</span>`:''}${uf.length?` and ${rs(uf.reduce((a,j)=>a+balOf(j),0))} waiting to be collected`:''}.</div><button class="pri sm" data-act="nav" data-v="orders">View orders</button></div>
   <div class="hero"><div class="card hcard"><div class="hl">Owed by customers</div><div class="hv">${rs(owedC)}</div><div class="hs">Balances on all jobs</div>
   <div class="hsplit"><div><span>Open jobs</span><b>${oj.length}</b></div><div><span>Overdue jobs</span><b>${lj.length}</b></div><div><span>Ready to ship</span><b>${oj.filter(j=>j.status==='Ready').length}</b></div></div>
   <div class="hbtns"><button class="pri" data-act="newjob">${ic('plus')} New job</button><button data-act="nav" data-v="att">${ic('cal')} Attendance</button><button data-act="nav" data-v="ledger">${ic('swap')} Issue / receive</button></div></div>
@@ -1353,7 +1355,7 @@ edit:'<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
 chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
-const NAV=[['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['po','Purchase orders','job'],['grn','GRNs','dl'],['orders','Orders','list'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]],['INSIGHTS',[['reports','Reports','chart']]]];
+const NAV=[['SALES',[['quo','Quotations','list'],['inv','Invoices','job']]],['OVERVIEW',[['home','Dashboard','dash']]],['PEOPLE',[['emp','Employees','users'],['att','Attendance','cal']]],['PRODUCTION',[['prod','Products','box'],['stock','Stock','house'],['po','Purchase orders','job'],['grn','GRNs','dl'],['orders','Orders','list'],['jobs','Jobs','job'],['del','Deliveries','truck'],['partners','Partners','store'],['wrk','Outside workers','users'],['ledger','Issue and receive','swap']]],['INSIGHTS',[['reports','Reports','chart']]]];
 const BC={orders:'r',wrk:'r',att:'a',jobs:'a',grn:''};
 let _dq=[],_dcur=null;
 function dlg(o){return new Promise(res=>{_dq.push({...o,res});if(!_dcur)nextDlg();});}
@@ -1443,6 +1445,13 @@ function gsGo(k,id){
 
 
 /* ===== Purchase orders ===== */
+const DK={po:{coll:'pos',pre:'PO',title:'Purchase order',party:'Supplier',price:'buy',ask:'Please confirm this order and the delivery date.',st:['Draft','Sent','Part received','Received','Cancelled']},
+ quo:{coll:'quotes',pre:'QT',title:'Quotation',party:'Customer',price:'sell',ask:'Please let us know if you would like to go ahead.',st:['Draft','Sent','Accepted','Cancelled']},
+ inv:{coll:'invoices',pre:'INV',title:'Invoice',party:'Customer',price:'sell',ask:'Thank you for your business.',st:['Draft','Sent','Part paid','Paid','Cancelled']}};
+const dk=()=>DK[S.view]||DK.po;
+const docs=()=>S[dk().coll];
+const priceOf=(item,k)=>{const v=findCode(item);if(v)return v[k]||v.p[k]||'';const p=S.prods.find(x=>sameName(x.name,item));return p?p[k]||'':'';};
+const phoneFor=n=>{const p=S.partners.find(x=>sameName(x.name,n));if(S.view==='po')return p?p.phone||'':'';const d=[...S.invoices,...S.quotes].find(x=>x.phone&&sameName(x.party,n)),j=S.jobs.find(x=>x.ph1&&sameName(x.customer,n));return (d&&d.phone)||(j&&j.ph1)||(p&&p.phone)||'';};
 const blankPoLine=()=>({item:'',qty:'',unit:'pcs',rate:''});
 const blankPo=p=>({id:'',no:'',date:today(),need:'',party:p?p.name:'',phone:p?p.phone||'':'',notes:'',lines:[blankPoLine()]});
 const poTotal=p=>(p.lines||[]).reduce((a,l)=>a+n0(l.qty)*n0(l.rate),0);
@@ -1451,6 +1460,8 @@ function waNumber(v){let n=String(v||'').split(/[\/,]/)[0].replace(/\D/g,'');if(
 /* Received status comes from posted GRNs whose reference is the PO number. */
 function poStatus(p){
   if(p.status==='Cancelled')return 'Cancelled';
+  if(S.view==='inv'&&n0(p.paid)>0)return n0(p.paid)>=poTotal(p)-0.005?'Paid':'Part paid';
+  if(S.view!=='po')return p.status||'Draft';
   const gs=S.grns.filter(g=>g.status==='Posted'&&sameName(g.ref,p.no));
   if(!gs.length)return p.status||'Draft';
   const got={},want={};
@@ -1458,70 +1469,70 @@ function poStatus(p){
   (p.lines||[]).forEach(l=>{const k=l.item.toLowerCase();want[k]=(want[k]||0)+n0(l.qty);});
   return Object.keys(want).every(k=>(got[k]||0)>=want[k])?'Received':'Part received';
 }
-const poPill=p=>{const s=poStatus(p);return `<span class="pill ${s==='Received'?'ok':s==='Cancelled'?'bad':s==='Sent'?'':'warn'}">${s}</span>`;};
+const poPill=p=>{const s=poStatus(p);return `<span class="pill ${['Received','Accepted','Paid'].includes(s)?'ok':s==='Cancelled'?'bad':s==='Sent'?'':'warn'}">${s}</span>`;};
 const poLineName=l=>{const d=itemLabel(l.item);return d&&d!==l.item?l.item+' - '+d:l.item;};
 function poMessage(p){
   const t=poTotal(p);
-  return [`*PURCHASE ORDER ${p.no}*`,BIZ.name,BIZ.addr,BIZ.phones.join(' / '),'',`To: ${p.party}`,`Date: ${fmtD(p.date)}`,p.need?`Needed by: ${fmtD(p.need)}`:null,'',
+  return [`*${dk().title.toUpperCase()} ${p.no}*`,BIZ.name,BIZ.addr,BIZ.phones.join(' / '),'',`To: ${p.party}`,`Date: ${fmtD(p.date)}`,p.need&&S.view==='po'?`Needed by: ${fmtD(p.need)}`:null,p.need&&S.view!=='po'?`${S.view==='quo'?'Valid until':'Payment due'}: ${fmtD(p.need)}`:null,'',
     ...p.lines.map((l,i)=>`${i+1}. ${poLineName(l)}\n    Qty: ${l.qty} ${l.unit||''}${n0(l.rate)?` x ${rs2(l.rate)} = ${rs2(n0(l.qty)*n0(l.rate))}`:''}`),
-    t?`\n*Total: ${rs2(t)}*`:null,p.notes?`\nNotes: ${p.notes}`:null,'','Please confirm this order and the delivery date.'].filter(x=>x!==null).join('\n');
+    t?`\n*Total: ${rs2(t)}*`:null,n0(p.paid)?`Paid: ${rs2(p.paid)}\n*Balance: ${rs2(t-p.paid)}*`:null,p.notes?`\nNotes: ${p.notes}`:null,'',dk().ask].filter(x=>x!==null).join('\n');
 }
 function poForm(){
   const p=S.pof;
   const inp=(k,l,t,extra)=>`<div><label>${l}</label><input data-po="${k}" type="${t}" value="${esc(p[k])}" ${extra||''}></div>`;
   const cell=(l,i,k,t,extra)=>`<td><input data-po="${k}" data-i="${i}" type="${t}" value="${esc(l[k])}" aria-label="${k}" ${extra||''}></td>`;
-  return `<div class="card"><h2><span>${p.id?'Edit '+esc(p.no):'New purchase order'}</span></h2><div class="form">
-  ${inp('party','Supplier','text','list="dl-partners" autocomplete="off"')}${inp('phone','WhatsApp number','tel','placeholder="077 123 4567"')}${inp('date','Order date','date')}${inp('need','Needed by','date')}
+  return `<div class="card"><h2><span>${p.id?'Edit '+esc(p.no):'New '+dk().title.toLowerCase()}</span></h2><div class="form">
+  ${inp('party',dk().party,'text',`list="${S.view==='po'?'dl-partners':'dl-cust'}" autocomplete="off"`)}<datalist id="dl-cust">${[...new Set(S.jobs.map(j=>j.customer).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>${inp('phone','WhatsApp number','tel','placeholder="077 123 4567"')}${inp('date','Date','date')}${inp('need',S.view==='po'?'Needed by':S.view==='quo'?'Valid until':'Payment due','date')}
   <div class="full" style="overflow-x:auto"><table class="tbl" style="min-width:520px"><colgroup><col><col style="width:90px"><col style="width:80px"><col style="width:110px"><col style="width:40px"></colgroup><thead><tr><th>Item or code</th><th>Qty</th><th>Unit</th><th>Rate (Rs)</th><th></th></tr></thead><tbody>
   ${p.lines.map((l,i)=>`<tr>${cell(l,i,'item','text','list="dl-stock" autocomplete="off"')}${cell(l,i,'qty','number','min="0" step="any"')}${cell(l,i,'unit','text')}${cell(l,i,'rate','number','min="0" step="any"')}<td><button type="button" class="kebab" data-act="pormline" data-i="${i}" aria-label="Remove line">×</button></td></tr>`).join('')}</tbody></table></div>
   <div class="full"><button type="button" data-act="poaddline">+ Add item</button> <span class="sub">Total: <b id="pototal">${rs2(poTotal(p))}</b></span></div>
-  <div class="full"><label>Notes for the supplier</label><textarea data-po="notes" rows="2">${esc(p.notes)}</textarea></div>
-  <div class="full"><button class="pri" data-act="posave">Save purchase order</button> <button type="button" data-act="poclose">Cancel</button></div></div></div>`;
+  <div class="full"><label>Notes</label><textarea data-po="notes" rows="2">${esc(p.notes)}</textarea></div>
+  <div class="full"><button class="pri" data-act="posave">Save ${dk().title.toLowerCase()}</button> <button type="button" data-act="poclose">Cancel</button></div></div></div>`;
 }
 async function savePo(){
   const f=S.pof;if(!f)return;
   const lines=f.lines.filter(l=>(l.item||'').trim()).map(l=>({item:l.item.trim(),qty:n0(l.qty),unit:(l.unit||'').trim(),rate:n0(l.rate)}));
-  if(!f.party.trim())return toast('Enter the supplier name',1);
+  if(!f.party.trim())return toast('Enter the '+dk().party.toLowerCase()+' name',1);
   if(!lines.length||lines.some(l=>l.qty<=0))return toast('Each item needs a quantity',1);
   if(f.phone.trim()&&!waNumber(f.phone))return toast('Check the WhatsApp number',1);
   try{
-    const no=f.id?f.no:'PO-'+String(await nextNo('po')).padStart(4,'0');
-    const ref=f.id?doc(db,'pos',f.id):doc(collection(db,'pos'));
+    const no=f.id?f.no:dk().pre+'-'+String(await nextNo(S.view)).padStart(4,'0');
+    const ref=f.id?doc(db,dk().coll,f.id):doc(collection(db,dk().coll));
     const data={no,date:f.date||today(),need:f.need||'',party:f.party.trim(),phone:f.phone.trim(),notes:(f.notes||'').trim(),lines,status:'Draft'};
     if(!f.id)data.created=Date.now();
     save(setDoc(ref,data,{merge:true}));
     S.pof=null;S.poid=ref.id;render();window.scrollTo(0,0);
-  }catch(x){toast('Could not save the PO. Check your connection.',1);}
+  }catch(x){toast('Could not save. Check your connection.',1);}
 }
 async function sendPo(id){
-  const p=S.pos.find(x=>x.id===id);if(!p)return;
+  const p=docs().find(x=>x.id===id);if(!p)return;const coll=dk().coll;
   window.open('https://wa.me/'+waNumber(p.phone)+'?text='+encodeURIComponent(poMessage(p)),'_blank','noopener');
-  if(poStatus(p)==='Draft'&&await confirmDlg('Did you press send in WhatsApp for '+p.no+'?',{ok:'Yes, mark as sent',title:'Mark as sent'}))save(updateDoc(doc(db,'pos',id),{status:'Sent',sentAt:Date.now()}));
+  if(poStatus(p)==='Draft'&&await confirmDlg('Did you press send in WhatsApp for '+p.no+'?',{ok:'Yes, mark as sent',title:'Mark as sent'}))save(updateDoc(doc(db,coll,id),{status:'Sent',sentAt:Date.now()}));
 }
 function poDetail(p){
-  const s=poStatus(p),open=['Draft','Sent'].includes(s);
-  return `<div class="dtop"><button class="linkb" data-act="poback">${ic('left')} All purchase orders</button><span class="acts">${open?`<button data-act="poedit" data-id="${p.id}">${ic('edit')} Edit</button><button class="del" data-act="pocancel" data-id="${p.id}">Cancel PO</button>`:''}</span></div>
+  const s=poStatus(p),open=['Draft','Sent'].includes(s),k=S.view;
+  return `<div class="dtop"><button class="linkb" data-act="poback">${ic('left')} All ${dk().title.toLowerCase()}s</button><span class="acts">${open?`<button data-act="poedit" data-id="${p.id}">${ic('edit')} Edit</button><button class="del" data-act="pocancel" data-id="${p.id}">Cancel ${dk().title.toLowerCase()}</button>`:''}</span></div>
   <div class="card"><h2><span>${esc(p.no)} ${poPill(p)}</span></h2><div class="sub">${esc(p.party)} · ${p.phone?esc(p.phone):'No number, you will pick the chat in WhatsApp'}${p.sentAt?' · sent '+fmtDT(p.sentAt):''}</div>
-  <div class="acts2">${s!=='Cancelled'?`<button class="pri" style="background:#128c4a;border-color:#128c4a" data-act="powa" data-id="${p.id}">Send on WhatsApp</button><button data-act="pocopy" data-id="${p.id}">Copy message</button>`:''}<button data-act="poprint" data-id="${p.id}">Print or save PDF</button>${['Sent','Part received'].includes(s)?`<button data-act="pogrn" data-id="${p.id}">Receive goods (GRN)</button>`:''}</div></div>
+  <div class="acts2">${s!=='Cancelled'?`<button class="pri" style="background:#128c4a;border-color:#128c4a" data-act="powa" data-id="${p.id}">Send on WhatsApp</button><button data-act="pocopy" data-id="${p.id}">Copy message</button>`:''}<button data-act="poprint" data-id="${p.id}">Print or save PDF</button>${k==='quo'&&s!=='Cancelled'?`${s!=='Accepted'?`<button data-act="qaccept" data-id="${p.id}">Mark accepted</button>`:''}<button data-act="qinv" data-id="${p.id}">Make invoice</button>`:''}${k==='inv'&&!['Paid','Cancelled'].includes(s)?`<button data-act="ipay" data-id="${p.id}">Record payment</button>`:''}${k==='po'&&['Sent','Part received'].includes(s)?`<button data-act="pogrn" data-id="${p.id}">Receive goods (GRN)</button>`:''}</div></div>
   <div class="card"><h2><span>Message preview</span></h2><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(poMessage(p))}</div></div>`;
 }
 function poView(){
   if(S.pof)return poForm();
-  const cur=S.poid&&S.pos.find(x=>x.id===S.poid);
+  const cur=S.poid&&docs().find(x=>x.id===S.poid);
   if(cur)return poDetail(cur);
   const q=S.q.toLowerCase();
-  const list=S.pos.filter(p=>(!S.postat||poStatus(p)===S.postat)&&(!q||(p.no+' '+p.party).toLowerCase().includes(q)));
-  return `<div class="card etable"><div class="filters">${sbox('q','Search by PO number or supplier',S.q)}</div>
-  <div class="chips2">${['','Draft','Sent','Part received','Received','Cancelled'].map(x=>`<button class="chipf ${(S.postat||'')===x?'on':''}" data-act="postat" data-id="${x}">${x||'All'}</button>`).join('')}</div>
-  ${list.length?`<table class="tbl"><colgroup><col style="width:100px"><col><col class="hm" style="width:90px"><col class="hm" style="width:120px"><col style="width:120px"></colgroup><thead><tr><th>PO</th><th>Supplier</th><th class="hm">Date</th><th class="hm r">Total</th><th>Status</th></tr></thead><tbody>${list.map(p=>`<tr data-act="poopen" data-id="${p.id}"><td><b>${esc(p.no)}</b></td><td class="ell">${esc(p.party)}</td><td class="hm">${fmtD(p.date)}</td><td class="hm r">${poTotal(p)?rs2(poTotal(p)):'—'}</td><td>${poPill(p)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">${S.pos.length?'No purchase orders match.':'No purchase orders yet. Click New PO to create one.'}</div>`}</div>`;
+  const list=docs().filter(p=>(!S.postat||poStatus(p)===S.postat)&&(!q||(p.no+' '+p.party).toLowerCase().includes(q)));
+  return `<div class="card etable"><div class="filters">${sbox('q','Search by number or name',S.q)}</div>
+  <div class="chips2">${['',...dk().st].map(x=>`<button class="chipf ${(S.postat||'')===x?'on':''}" data-act="postat" data-id="${x}">${x||'All'}</button>`).join('')}</div>
+  ${list.length?`<table class="tbl"><colgroup><col style="width:100px"><col><col class="hm" style="width:90px"><col class="hm" style="width:120px"><col style="width:120px"></colgroup><thead><tr><th>Number</th><th>${dk().party}</th><th class="hm">Date</th><th class="hm r">Total</th><th>Status</th></tr></thead><tbody>${list.map(p=>`<tr data-act="poopen" data-id="${p.id}"><td><b>${esc(p.no)}</b></td><td class="ell">${esc(p.party)}</td><td class="hm">${fmtD(p.date)}</td><td class="hm r">${poTotal(p)?rs2(poTotal(p)):'—'}</td><td>${poPill(p)}</td></tr>`).join('')}</tbody></table>`:`<div class="empty">${docs().length?'Nothing matches.':'Nothing here yet. Use the New button to create one.'}</div>`}</div>`;
 }
 function poPrintView(){
-  const p=S.pos.find(x=>x.id===S.poprint);if(!p)return '';
+  const p=docs().find(x=>x.id===S.poprint);if(!p)return '';
   return `<div class="sheetwrap"><div class="noprint bar"><button data-act="poprintclose">Back</button><button class="pri" data-act="print">Print or save PDF</button></div>
-  <div class="sheet rep"><div style="display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #111;padding-bottom:8px;flex-wrap:wrap"><div><b style="font-size:17px">${esc(BIZ.name)}</b><div>${esc(BIZ.addr)}</div><div>${BIZ.phones.map(esc).join(' / ')}</div></div><div style="text-align:right"><b style="font-size:17px">Purchase order</b><div>${esc(p.no)}</div><div>${fmtD(p.date)}</div></div></div>
-  <p><b>Supplier:</b> ${esc(p.party)}${p.need?`<br><b>Needed by:</b> ${fmtD(p.need)}`:''}</p>
+  <div class="sheet rep"><div style="display:flex;justify-content:space-between;gap:16px;border-bottom:2px solid #111;padding-bottom:8px;flex-wrap:wrap"><div><b style="font-size:17px">${esc(BIZ.name)}</b><div>${esc(BIZ.addr)}</div><div>${BIZ.phones.map(esc).join(' / ')}</div></div><div style="text-align:right"><b style="font-size:17px">${dk().title}</b><div>${esc(p.no)}</div><div>${fmtD(p.date)}</div></div></div>
+  <p><b>${dk().party}:</b> ${esc(p.party)}${p.need?`<br><b>${S.view==='po'?'Needed by':S.view==='quo'?'Valid until':'Payment due'}:</b> ${fmtD(p.need)}`:''}</p>
   <table class="tbl"><colgroup><col><col style="width:90px"><col style="width:100px"><col style="width:110px"></colgroup><thead><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${p.lines.map(l=>`<tr><td>${esc(poLineName(l))}</td><td class="r">${esc(l.qty)} ${esc(l.unit)}</td><td class="r">${n0(l.rate)?rs2(l.rate):''}</td><td class="r">${n0(l.rate)?rs2(l.qty*l.rate):''}</td></tr>`).join('')}</tbody></table>
-  ${poTotal(p)?`<p style="text-align:right"><b>Total: ${rs2(poTotal(p))}</b></p>`:''}${p.notes?`<p style="white-space:pre-wrap">${esc(p.notes)}</p>`:''}<p style="margin-top:48px">Authorised by: ______________________</p></div></div>`;
+  ${poTotal(p)?`<p style="text-align:right"><b>Total: ${rs2(poTotal(p))}</b>${n0(p.paid)?`<br>Paid: ${rs2(p.paid)}<br><b>Balance: ${rs2(poTotal(p)-p.paid)}</b>`:''}</p>`:''}${p.notes?`<p style="white-space:pre-wrap">${esc(p.notes)}</p>`:''}<p style="margin-top:48px">Authorised by: ______________________</p></div></div>`;
 }
 
 function render(){
@@ -1542,19 +1553,21 @@ function render(){
     partners:['Production','Partners','Suppliers and outsource companies, with what you owe each.',`<button data-act="csv" data-id="partners">${ic('dl')} Export</button><button class="pri" data-act="pnew">${ic('plus')} Add partner</button>`],
     ledger:['Production','Issue and receive','Record materials issued to workers and products received back.'],
     stock:['Warehouse','Stock','What you hold in your warehouse, counted by stage.',`<button data-act="csv" data-id="stock">${ic('dl')} Export</button><button class="pri" data-act="newstock">${ic('plus')} Receive or adjust stock</button>`],
+    quo:['Sales','Quotations','Create, print and send on WhatsApp.',`<button class="pri" data-act="ponew">${ic('plus')} New quotation</button>`],
+    inv:['Sales','Invoices','Create, print and send on WhatsApp.',`<button class="pri" data-act="ponew">${ic('plus')} New invoice</button>`],
     po:['Warehouse','Purchase orders','Order from suppliers and send each PO on WhatsApp.',`<button class="pri" data-act="ponew">${ic('plus')} New PO</button>`],
     grn:['Warehouse','Goods received','Every delivery into your warehouse, with its GRN number.',`<button data-act="csv" data-id="grn">${ic('dl')} Export</button><button class="pri" data-act="newgrn">${ic('plus')} New GRN</button>`],
     prod:['Production','Products','Tick variations, add sizes and colors, and PressOS builds every variant with its own code.',`<button data-act="newcat">+ Category</button><button class="pri" data-act="newprod">+ Add product</button>`],
     jobs:['Production','Jobs','Enter each job here. Print its production sheet and waybill together on one A4 page.',`<button data-act="csv" data-id="jobs">${ic('dl')} Export</button><button class="pri" data-act="newjob">${ic('plus')} New job</button>`],
     del:['Production','Deliveries','Track dispatches and tracking numbers.'],
     reports:['Insights','Reports','Monthly attendance, stock and order reports. Preview them here, then download as CSV or print.']}[S.view];
-  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,po:poView,grn:grnView,partners:partnersView,orders:ordersView,reports:reportsView}[S.view]();
+  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,po:poView,quo:poView,inv:poView,grn:grnView,partners:partnersView,orders:ordersView,reports:reportsView}[S.view]();
   const y0=window.scrollY||0,nv0=document.querySelector('.navs'),ns0=nv0?nv0.scrollTop:0;
   const em=S.user.email||'',ini=(em[0]||'M').toUpperCase(),grpName=(nav.find(([g,it])=>it.some(x=>x[0]===S.view))||['OVERVIEW'])[0];
   const hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
   const t0=today(),bd={orders:S.jobs.filter(j=>isOpen(j)&&j.due&&j.due<t0).length,wrk:S.txn.filter(isOverdue).length,att:S.emp.filter(e=>isActive(e)&&works(e,t0)&&!stAt(e.id,t0)).length,jobs:S.jobs.filter(unpaidFin).length,grn:S.grns.filter(g=>g.status==='Draft').length};
   el.innerHTML=`<div class="shell ${S.mini?'mini':''} ${S.sideOpen?'sopen':''}"><aside><div class="brand"><i class="logo">${ic('print')}</i><b>PressOS</b><span class="tag">Manager</span></div>
-  <div class="ucard"><i class="uav">${esc(ini)}</i><div class="grow"><b>${esc(BIZ&&BIZ.name?BIZ.name:'Manager')}</b><small>${esc(em)}</small></div></div>
+  
   <div class="navs">${nav.map(([g,items])=>`<div class="grp">${g}</div>${items.map(([k,l,i])=>`<button class="ni ${S.view===k?'on':''}" data-act="nav" data-v="${k}" title="${l}">${ic(i)}<span>${l}</span>${bd[k]?`<em class="nbadge ${BC[k]||''}">${bd[k]}</em>`:''}</button>`).join('')}`).join('')}</div>
   <div class="foot"><button class="ni" data-act="backup" title="Backup data">${ic('dl')}<span>Backup data</span></button><button class="ni" data-act="out" title="Sign out">${ic('out')}<span>Sign out</span></button></div></aside>
   <div class="scrim" data-act="side"></div>
@@ -1562,12 +1575,12 @@ function render(){
   <div class="tbhello"><b>${greet} 👋</b><span>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span></div>
   <button class="tsearch" data-act="gsopen">${ic('search')}<span>Search jobs, people, products…</span><kbd>Ctrl K</kbd></button>
   <div class="tbr"><button class="tbtn" data-act="newjob" title="New job">${ic('plus')}</button><button class="tbtn" data-act="backup" title="Backup data">${ic('dl')}</button>
-  <div class="mwrap"><button class="tuser" data-act="umenu"><i class="uav">${esc(ini)}</i><span class="hm"><b>Manager</b><small>${esc(em)}</small></span>${ic('down')}</button>
+  <div class="mwrap"><button class="tuser" data-act="umenu"><i class="uav">${esc(ini)}</i>${ic('down')}</button>
   ${S.umenu?`<div class="menu umenu"><div class="mh">Welcome back!</div><button data-act="nav" data-v="home">${ic('dash')} Dashboard</button><button data-act="backup">${ic('dl')} Backup data</button><hr><button data-act="out" class="del">${ic('out')} Sign out</button></div>`:''}</div></div></header>
   <main><div class="ptitle"><h1>${H[1]}</h1><ol class="crumb"><li>PressOS</li>${S.view==='home'?'':`<li>${esc(grpName.charAt(0)+grpName.slice(1).toLowerCase())}</li>`}<li class="on">${H[1]}</li></ol></div>
   <div class="head"><div class="sub">${H[2]}</div><div class="acts">${H[3]||''}</div></div>
   ${S.err?`<div class="err">${esc(S.err)}</div>`:''}${body}</main>
-  <footer class="pfoot noprint"><span>© ${new Date().getFullYear()} ${esc(BIZ&&BIZ.name?BIZ.name:'PressOS')}</span><span>PressOS · Print shop manager</span></footer></div></div><datalist id="dl-jobs">${S.jobs.map(j=>`<option value="${esc(j.no)}" label="${esc(j.customer)}">`).join('')}</datalist><datalist id="dl-partners">${S.partners.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><datalist id="dl-stock">${allItems().map(x=>`<option value="${esc(x)}" label="${esc(itemLabel(x))}">`).join('')}</datalist>${S.zoom?`<div class="zoom" data-act="unzoom"><img src="${S.zoom}" alt="ID card"></div>`:''}${S.gs?gsView():''}`;
+  </div></div><datalist id="dl-jobs">${S.jobs.map(j=>`<option value="${esc(j.no)}" label="${esc(j.customer)}">`).join('')}</datalist><datalist id="dl-partners">${S.partners.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><datalist id="dl-stock">${allItems().map(x=>`<option value="${esc(x)}" label="${esc(itemLabel(x))}">`).join('')}</datalist>${S.zoom?`<div class="zoom" data-act="unzoom"><img src="${S.zoom}" alt="ID card"></div>`:''}${S.gs?gsView():''}`;
   const jf=document.querySelector('form[data-form="job"]');if(jf)lists(jf,true);
   if(S.gs){const g=document.getElementById('gsq');if(g){g.focus();g.setSelectionRange(g.value.length,g.value.length);}}
   window.scrollTo(0,y0);const nv1=document.querySelector('.navs');if(nv1)nv1.scrollTop=ns0;
@@ -1692,7 +1705,7 @@ function shrink(file,max){return new Promise((res,rej)=>{const im=new Image();im
 async function nextNo(k){return runTransaction(db,async t=>{const r=doc(db,'meta','counters');const sn=await t.get(r);const n=(sn.exists()?sn.data()[k]||0:0)+1;t.set(r,{[k]:n},{merge:true});return n;});}
 async function backup(){
   const out={};
-  for(const c of ['employees','workers','categories','products','variants','worker_ids','emp_ids','settings','partners','bills','payments','leaves','pos','grns','grn_imgs','stock','moves','attendance','ledger','jobs','deliveries']){const x=await getDocs(collection(db,c));out[c]=x.docs.map(d=>({id:d.id,...d.data()}));}
+  for(const c of ['employees','workers','categories','products','variants','worker_ids','emp_ids','settings','partners','bills','payments','leaves','pos','quotes','invoices','grns','grn_imgs','stock','moves','attendance','ledger','jobs','deliveries']){const x=await getDocs(collection(db,c));out[c]=x.docs.map(d=>({id:d.id,...d.data()}));}
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,1)],{type:'application/json'}));a.download='pressos-backup-'+today()+'.json';a.click();
 }
 
@@ -1844,10 +1857,10 @@ const vcode=(p,parts)=>pcode(p)+parts.filter(x=>x.j).map(x=>x.c).join('')+parts.
 const vdesc=(p,parts)=>[p.name,...parts.map(x=>/gsm/i.test(x.t)?x.v+' gsm':x.v)].join(' · ');
 const dg=x=>String(x||'').replace(/[^0-9.]/g,'');
 const vkey=parts=>parts.map(x=>x.t+'='+x.v).join('|');
-const blankPf=()=>({id:'',name:'',cat:S.catSel||'',code:'',locked:false,unit:'',min:'',material:'',hasVar:false,vtypes:[]});
+const blankPf=()=>({id:'',name:'',cat:S.catSel||'',code:'',locked:false,unit:'',min:'',buy:'',sell:'',material:'',hasVar:false,vtypes:[]});
 function pfFrom(p){
   if(!p)return blankPf();
-  const f={id:p.id,name:p.name||'',cat:p.cat||'',code:p.code||pcode(p),locked:!!p.code,unit:p.unit||'',min:p.min||'',material:p.material||'',hasVar:!!p.hasVar,vtypes:JSON.parse(JSON.stringify(p.vtypes||[]))};
+  const f={id:p.id,name:p.name||'',cat:p.cat||'',code:p.code||pcode(p),locked:!!p.code,unit:p.unit||'',min:p.min||'',buy:p.buy||'',sell:p.sell||'',material:p.material||'',hasVar:!!p.hasVar,vtypes:JSON.parse(JSON.stringify(p.vtypes||[]))};
   if(!f.vtypes.length&&(p.sizes||p.colors||p.gsm)){
     const mk=(name,list)=>{const ty={name,join:/colou?r/i.test(name),values:[]};list.forEach(x=>{const [v,c]=x.split(':').map(y=>y.trim());if(v)ty.values.push({v,c:c||valCode(ty,v,ty.values)});});return ty;};
     if(p.sizes)f.vtypes.push(mk('Size',sp(p.sizes)));
@@ -1880,7 +1893,7 @@ function saveProd(){
   const vts=f.hasVar?f.vtypes.filter(t=>t.name&&t.values.length):[];
   if(f.hasVar&&!vts.length)return err('Add at least one variation with values, or untick the variations box.');
   S.err='';
-  const data={name,cat:f.cat,code,unit:f.unit||'',min:f.min||'',material:f.material||'',hasVar:!!vts.length,vtypes:vts};
+  const data={name,cat:f.cat,code,unit:f.unit||'',min:f.min||'',buy:f.buy||'',sell:f.sell||'',material:f.material||'',hasVar:!!vts.length,vtypes:vts};
   const ref=f.id?doc(db,'products',f.id):doc(collection(db,'products'));
   const id=ref.id,p={...data,id},old=S.prods.find(x=>x.id===id);
   save(setDoc(ref,data,{merge:true}));
@@ -1911,6 +1924,8 @@ function pfView(){
   <div><label>Code letters</label><input data-pf="code" value="${esc(f.code)}" ${f.locked?'disabled':''} placeholder="T"></div>
   <div><label>Unit</label><input data-pf="unit" value="${esc(f.unit)}" placeholder="pcs, sheets, bottles"></div>
   <div><label>Minimum stock</label><input data-pf="min" type="number" min="0" step="any" value="${esc(f.min)}"></div>
+  <div><label>Buying price per piece (Rs)</label><input data-pf="buy" type="number" min="0" step="any" value="${esc(f.buy)}"></div>
+  <div><label>Selling price per piece (Rs)</label><input data-pf="sell" type="number" min="0" step="any" value="${esc(f.sell)}"></div>
   <div><label>Default material</label><input data-pf="material" value="${esc(f.material)}"></div></div>
   <label class="chk"><input type="checkbox" data-pf="hasVar" ${f.hasVar?'checked':''}> This product has variations</label>
   ${f.hasVar?`${vt.map((t,i)=>`<div class="vt"><div class="vth"><input data-pft="name" data-t="${i}" value="${esc(t.name)}"><label class="chk"><input type="checkbox" data-pft="join" data-t="${i}" ${t.join?'checked':''}> Attach code to product letters</label><button class="sm del" data-act="rmvt" data-t="${i}">Remove</button></div>
@@ -1934,7 +1949,7 @@ const pstat=r=>r.off?'off':r.qty===null?'':(r.qty<=0?'out':(r.min&&r.qty<=r.min?
 function prodRow(r){
   const st=pstat(r);
   const pill=r.none?'<span class="sub">No variants yet</span>':r.off?'<span class="pill">Switched off</span>':`<span class="pill ${st==='out'?'bad':st==='low'?'warn':'ok'}">${r.qty} ${esc(r.p.unit||'')}</span>`;
-  const items=`<button data-act="editprod" data-id="${r.pid}">Edit product</button>${r.none?'':`<button data-act="varmin" data-id="${esc(r.id)}">Set minimum</button><button data-act="varoff" data-id="${esc(r.id)}">${r.off?'Switch on':'Switch off'}</button><button class="del" data-act="vardel" data-id="${esc(r.id)}">Delete variant</button>`}<button class="del" data-act="delprod" data-id="${r.pid}">Delete product</button>`;
+  const items=`<button data-act="editprod" data-id="${r.pid}">Edit product</button>${r.none?'':`<button data-act="varprice" data-id="${esc(r.id)}">Set prices</button><button data-act="varmin" data-id="${esc(r.id)}">Set minimum</button><button data-act="varoff" data-id="${esc(r.id)}">${r.off?'Switch on':'Switch off'}</button><button class="del" data-act="vardel" data-id="${esc(r.id)}">Delete variant</button>`}<button class="del" data-act="delprod" data-id="${r.pid}">Delete product</button>`;
   return `<tr class="${r.off?'off':''}" data-act="editprod" data-id="${r.pid}"><td><b class="code">${esc(r.code)}</b></td><td class="ell">${esc(r.desc)}</td><td class="hm ell sub">${esc(r.p.cat||'')}</td><td>${pill}</td><td class="hm r">${r.min||''}</td><td class="r">${kebab(r.id,items)}</td></tr>`;
 }
 function prodView(){
@@ -2171,21 +2186,25 @@ document.addEventListener('click',async e=>{
       validate:v=>(+v.qty>0?'':'Enter a quantity above zero.'),
       preview:v=>{const q=+v.qty||0,after=cur+(add?q:-q);return '<div class="dprev"><div><span>Now</span><b>'+cur+'</b></div><div class="arr">→</div><div><span>After</span><b class="'+(after<0?'red':(q?(add?'okc':'amb'):''))+'">'+after+'</b></div>'+(unit?'<small>'+esc(unit)+'</small>':'')+'</div>'+(after<0?'<div class="dwarn">This is more than you have in stock.</div>':'');}});
     if(r){const q=+r.qty;moveStock(x.item,x.stage,add?q:-q,(r.why||'').trim()||(add?'Manual add':'Manual removal'),'');}}}
-  else if(act==='ponew'){const p=id&&S.partners.find(x=>x.id===id);S.view='po';S.pof=blankPo(p);S.poid='';render();window.scrollTo(0,0);}
+  else if(act==='ponew'){const p=id&&S.partners.find(x=>x.id===id);if(!DK[S.view]||p)S.view='po';S.pof=blankPo(p);S.poid='';render();window.scrollTo(0,0);}
   else if(act==='poopen'){S.poid=id;render();window.scrollTo(0,0);}
   else if(act==='poback'){S.poid='';render();}
-  else if(act==='poedit'){const p=S.pos.find(x=>x.id===id);if(p){S.pof={...blankPo(),...p,lines:p.lines.map(l=>({...l}))};render();}}
+  else if(act==='poedit'){const p=docs().find(x=>x.id===id);if(p){S.pof={...blankPo(),...p,lines:p.lines.map(l=>({...l}))};render();}}
   else if(act==='poclose'){S.pof=null;render();}
   else if(act==='poaddline'){S.pof.lines.push(blankPoLine());render();}
   else if(act==='pormline'){if(S.pof.lines.length>1)S.pof.lines.splice(+b.dataset.i,1);render();}
   else if(act==='posave'){b.disabled=true;await savePo();b.disabled=false;}
   else if(act==='postat'){S.postat=id;render();}
   else if(act==='powa'){sendPo(id);}
-  else if(act==='pocopy'){const p=S.pos.find(x=>x.id===id);if(p)navigator.clipboard.writeText(poMessage(p)).then(()=>toast('Message copied')).catch(()=>toast('Could not copy',1));}
-  else if(act==='pocancel'){if(await confirmDlg('Cancel this purchase order?'))save(updateDoc(doc(db,'pos',id),{status:'Cancelled'}));}
+  else if(act==='pocopy'){const p=docs().find(x=>x.id===id);if(p)navigator.clipboard.writeText(poMessage(p)).then(()=>toast('Message copied')).catch(()=>toast('Could not copy',1));}
+  else if(act==='pocancel'){const coll=dk().coll;if(await confirmDlg('Cancel this '+dk().title.toLowerCase()+'?'))save(updateDoc(doc(db,coll,id),{status:'Cancelled'}));}
   else if(act==='poprint'){S.poprint=id;render();window.scrollTo(0,0);}
   else if(act==='poprintclose'){S.poprint='';render();}
   else if(act==='pogrn'){const p=S.pos.find(x=>x.id===id);if(p){S.view='grn';S.gview=null;S.gf={...blankGf(),party:p.party,ref:p.no,lines:p.lines.map(l=>({...blankLine(),item:l.item,ordered:String(l.qty)}))};render();window.scrollTo(0,0);}}
+  else if(act==='qaccept'){save(updateDoc(doc(db,'quotes',id),{status:'Accepted'}));}
+  else if(act==='qinv'){const p=S.quotes.find(x=>x.id===id);if(p){S.view='inv';S.poid='';S.pof={...blankPo(),party:p.party,phone:p.phone,notes:p.notes,lines:p.lines.map(l=>({...l}))};render();window.scrollTo(0,0);}}
+  else if(act==='ipay'){const p=S.invoices.find(x=>x.id===id);if(p){const r=await askDlg({title:'Record payment',ok:'Save payment',fields:[{name:'amt',label:'Amount received (Rs)',type:'number',required:true,value:+(poTotal(p)-n0(p.paid)).toFixed(2)}]});if(r&&n0(r.amt)>0)save(updateDoc(doc(db,'invoices',id),{paid:n0(p.paid)+n0(r.amt)}));}}
+  else if(act==='varprice'){const x=S.variants.find(y=>y.id===id);if(x){const r=await askDlg({title:'Prices for '+x.code,sub:'Leave blank to use the product price.',ok:'Save prices',fields:[{name:'buy',label:'Buying price per piece (Rs)',type:'number',value:x.buy||''},{name:'sell',label:'Selling price per piece (Rs)',type:'number',value:x.sell||''}]});if(r)save(updateDoc(doc(db,'variants',id),{buy:r.buy,sell:r.sell}));}}
   else if(act==='newgrn'){S.view='grn';S.gf=blankGf();S.gview=null;render();window.scrollTo(0,0);}
   else if(act==='gclose'){S.gf=null;render();}
   else if(act==='gback'){S.gview=null;render();}
@@ -2339,7 +2358,8 @@ document.addEventListener('input',e=>{
   const k=e.target.dataset.po;
   if(k&&S.pof){const i=e.target.dataset.i;
     if(i!==undefined)S.pof.lines[+i][k]=e.target.value;else S.pof[k]=e.target.value;
-    if(k==='party'){const x=poPartner(e.target.value);if(x&&x.phone){S.pof.phone=x.phone;const el=document.querySelector('[data-po="phone"]');if(el)el.value=x.phone;}}
+    if(k==='party'){const ph=phoneFor(e.target.value);if(ph){S.pof.phone=ph;const el=document.querySelector('[data-po="phone"]');if(el)el.value=ph;}}
+    if(k==='item'){const l=S.pof.lines[+i],pr=priceOf(e.target.value.trim(),dk().price);if(pr||l.auto){l.rate=pr;l.auto=!!pr;const el=document.querySelector('[data-po="rate"][data-i="'+i+'"]');if(el)el.value=pr;}}
     const t=document.getElementById('pototal');if(t)t.textContent=rs2(poTotal(S.pof));return;}
   if(e.target.id==='gsq'){S.gsq=e.target.value;render();return;}
   if(e.target.name==='product'&&e.target.form&&e.target.form.dataset.form==='job')lists(e.target.form,false);
