@@ -669,6 +669,10 @@ button.pri.dng:hover{background:#cc3a3f;border-color:#cc3a3f}
 .rtiles b{font-size:15px}
 @media print{.tscroll{overflow:visible}.sheet.rep *{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .navs .grpbtn{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;cursor:pointer;text-align:left;font-family:inherit}.grpbtn span{flex:1}.grpbtn i,.grpbtn em{font-style:normal}.shell.mini .grpbtn{display:none}
+.prodcard{overflow:visible}.prodcard th{position:relative}.colh{border:0;background:none;padding:0;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;cursor:pointer}.colh i{font-style:normal;color:#5457cd}
+.colm{position:absolute;top:100%;left:0;z-index:20;width:220px;max-height:400px;overflow:auto;display:flex;flex-direction:column;background:#fff;border:1px solid #e3e4ef;border-radius:8px;box-shadow:0 8px 24px rgba(28,27,58,.14);padding:6px;text-transform:none;letter-spacing:0;font-weight:400}.colm.end{left:auto;right:0}
+.colm button{border:0;background:none;text-align:left;padding:8px 10px;min-height:36px;flex:none}.colm button:hover,.colm button.on{background:#eeeefc}.colm label{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 10px;margin:0}.colm input{width:120px;padding:5px 8px}
+.ab{border:0;background:none;padding:6px;cursor:pointer;color:#3b82c4}.ab svg{width:17px;height:17px}.ab.cart{color:#2f9e73}.ab.trash{color:#c2366f}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1326,7 +1330,7 @@ function ordersView(){
   <div class="two"><div class="card"><h2><span>Workload ahead <span class="sub">· orders due</span></span></h2><div class="bars">${wk.map(x=>`<div class="bar1"><span class="sub">${x.n}</span><i style="height:${Math.round(x.n/mx*100)}%;${x.l==='Overdue'?'background:var(--bad)':''}"></i></div>`).join('')}</div><div class="bars lbl">${wk.map(x=>`<span class="sub">${x.l}</span>`).join('')}</div><div class="sub" style="margin-top:8px">Pieces due: ${wk.slice(1).map(x=>x.l+' '+money(x.pcs)).slice(0,2).join(' · ')}</div></div>
   <div class="card"><h2><span>How you're doing <span class="sub">· last 90 days</span></span></h2><div class="grid2"><div class="stat"><span>Delivered on time</span><b>${onT===null?'—':onT+'%'}</b></div><div class="stat"><span>Average turnaround</span><b>${avgT===null?'—':(+avgT.toFixed(1))+' days'}</b></div></div>${dl.length?'':'<div class="sub" style="margin-top:8px">These fill in once orders are marked Delivered.</div>'}<div class="sub" style="margin:12px 0 4px"><b>At risk</b> · due within 3 days and less than half way</div>${risk.length?risk.map(j=>`<div class="row"><span><b>${esc(j.no)}</b> <span class="sub">${esc(j.customer)}</span></span><span>${duePill(j)} <span class="pill warn">${esc(stageOf(j))}</span></span></div>`).join(''):'<div class="sub">Nothing at risk right now.</div>'}</div></div>`;
 }
-const ICONS={
+const ICONS={cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M3 4h2l2.5 11h11l2-8H6"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>',
 dash:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
 users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.6 3.5 2.6 3.5 5.5"/>',
@@ -1559,7 +1563,7 @@ function render(){
     inv:['Sales','Invoices','Create, print and send on WhatsApp.',`<button class="pri" data-act="ponew">${ic('plus')} New invoice</button>`],
     po:['Warehouse','Purchase orders','Order from suppliers and send each PO on WhatsApp.',`<button class="pri" data-act="ponew">${ic('plus')} New PO</button>`],
     grn:['Warehouse','Goods received','Every delivery into your warehouse, with its GRN number.',`<button data-act="csv" data-id="grn">${ic('dl')} Export</button><button class="pri" data-act="newgrn">${ic('plus')} New GRN</button>`],
-    prod:['Production','Products','Tick variations, add sizes and colors, and PressOS builds every variant with its own code.',`<button data-act="newcat">+ Category</button><button class="pri" data-act="newprod">+ Add product</button>`],
+    prod:['Production','Products','Tick variations, add sizes and colors, and PressOS builds every variant with its own code.',`<button data-act="newcat">+ Category</button><button class="pri" data-act="newprod">+ New product</button>`],
     jobs:['Production','Jobs','Enter each job here. Print its production sheet and waybill together on one A4 page.',`<button data-act="csv" data-id="jobs">${ic('dl')} Export</button><button class="pri" data-act="newjob">${ic('plus')} New job</button>`],
     del:['Production','Deliveries','Track dispatches and tracking numbers.'],
     reports:['Insights','Reports','Monthly attendance, stock and order reports. Preview them here, then download as CSV or print.']}[S.view];
@@ -1948,26 +1952,35 @@ function prodRows(){
   return rows.sort((a,b)=>a.code.localeCompare(b.code));
 }
 const pstat=r=>r.off?'off':r.qty===null?'':(r.qty<=0?'out':(r.min&&r.qty<=r.min?'low':'ok'));
-function prodRow(r){
-  const st=pstat(r);
-  const pill=r.none?'<span class="sub">No variants yet</span>':r.off?'<span class="pill">Switched off</span>':`<span class="pill ${st==='out'?'bad':st==='low'?'warn':'ok'}">${r.qty} ${esc(r.p.unit||'')}</span>`;
-  const items=`<button data-act="editprod" data-id="${r.pid}">Edit product</button>${r.none?'':`<button data-act="varprice" data-id="${esc(r.id)}">Set prices</button><button data-act="varmin" data-id="${esc(r.id)}">Set minimum</button><button data-act="varoff" data-id="${esc(r.id)}">${r.off?'Switch on':'Switch off'}</button><button class="del" data-act="vardel" data-id="${esc(r.id)}">Delete variant</button>`}<button class="del" data-act="delprod" data-id="${r.pid}">Delete product</button>`;
-  return `<tr class="${r.off?'off':''}" data-act="editprod" data-id="${r.pid}"><td><b class="code">${esc(r.code)}</b></td><td class="ell">${esc(r.desc)}</td><td class="hm ell sub">${esc(r.p.cat||'')}</td><td>${pill}</td><td class="hm r">${r.min||''}</td><td class="r">${kebab(r.id,items)}</td></tr>`;
-}
 function prodView(){
-  const q=S.q.toLowerCase(),cat=S.catSel;
-  let rows=prodRows().filter(r=>(!cat||r.p.cat===cat)&&(!q||r.code.toLowerCase().includes(q)||r.desc.toLowerCase().includes(q)));
-  const cnt={all:rows.length,low:0,out:0,off:0};rows.forEach(r=>{const k=pstat(r);if(cnt[k]!==undefined)cnt[k]++;});
-  if(S.pstat)rows=rows.filter(r=>pstat(r)===S.pstat);
+  const q=S.q.toLowerCase(),cat=S.catSel,R=S.pr||{},so=S.psort||{k:'code',d:1};
+  const made={};S.variants.forEach(v=>{made[v.id]=v;});
+  const all=prodRows().map(r=>{const v=made[r.id]||r.p;return {...r,name:r.desc,cat:r.p.cat||'',buy:n0(v.buy||r.p.buy),sell:n0(v.sell||r.p.sell),age:v.created||0};});
+  const within=(n,a,b)=>(!a||n>=+a)&&(!b||n<=+b);
+  const rows=all.filter(r=>(!cat||r.cat===cat)&&(!q||r.code.toLowerCase().includes(q)||r.desc.toLowerCase().includes(q))&&(!S.pstat||pstat(r)===S.pstat)&&within(r.buy,R.bmin,R.bmax)&&within(r.sell,R.smin,R.smax)&&within(r.qty||0,R.qmin,R.qmax))
+    .sort((a,b)=>{const x=a[so.k],y=b[so.k];return (typeof x==='string'?x.localeCompare(y):(x||0)-(y||0))*so.d;});
   const shown=rows.slice(0,S.plim);
-  const chip=(k,l)=>`<button class="chipf ${S.pstat===(k==='all'?'':k)?'on':''}" data-act="pstat" data-id="${k==='all'?'':k}">${l} ${cnt[k]}</button>`;
+  const item=(on,text,act,id)=>`<button class="${on?'on':''}" data-act="${act}" data-id="${esc(id)}">${esc(text)}</button>`;
+  const sorts=(k,up,down)=>item(so.k===k&&so.d===1,up,'psort',k+':1')+item(so.k===k&&so.d===-1,down,'psort',k+':-1');
+  const range=(a,b)=>[[a,'From'],[b,'To']].map(([k,l])=>`<label>${l}<input type="number" min="0" step="any" data-pr="${k}" value="${esc(R[k]||'')}"></label>`).join('');
+  const col=(k,label,filtered,body,cls)=>`<th class="${cls||''}"><button class="colh" data-act="pcol" data-id="${k}" aria-expanded="${S.pm===k}">${label} <i>${so.k===k?(so.d>0?'↑':'↓'):filtered?'●':'▾'}</i></button>${S.pm===k?`<div class="colm ${k==='sell'||k==='qty'?'end':''}">${body}</div>`:''}</th>`;
+  const heads=col('name','Product name',false,sorts('name','Name A to Z','Name Z to A')+sorts('code','Code A to Z','Code Z to A')+sorts('age','Oldest first','Newest first'))
+    +col('cat','Category',cat,sorts('cat','Category A to Z','Category Z to A')+item(!cat,'All categories','pcat','')+S.cats.map(c=>item(cat===c.name,c.name,'pcat',c.name)).join(''),'hm')
+    +col('buy','Buying price',R.bmin||R.bmax,sorts('buy','Lowest first','Highest first')+range('bmin','bmax'),'hm')
+    +col('sell','Selling price',R.smin||R.smax,sorts('sell','Lowest first','Highest first')+range('smin','smax'))
+    +col('qty','Qty',S.pstat||R.qmin||R.qmax,sorts('qty','Quantity ascending','Quantity descending')+[['','Any stock'],['ok','In stock'],['low','Low stock'],['out','Out of stock'],['off','Switched off']].map(([k,l])=>item(S.pstat===k,l,'pstat',k)).join('')+range('qmin','qmax'));
   return `${S.pf?pfView():''}
-  <div class="card etable"><h2><span>Products <span class="sub">· ${rows.length} item${rows.length===1?'':'s'}</span></span></h2>
-  <div class="filters">${sbox('q','Search name or code',S.q)}<select id="fcat"><option value="">All categories</option>${S.cats.map(c=>opt(c.name,cat)).join('')}</select>${cat?`<button class="sm" data-act="rencat">Rename</button><button class="sm del" data-act="delcatsel">Delete category</button>`:''}</div>
-  <div class="chips2">${chip('all','All')}${chip('low','Low')}${chip('out','Out')}${chip('off','Off')}</div>
-  ${shown.length?`<table class="tbl"><colgroup><col style="width:104px"><col><col class="hm" style="width:130px"><col style="width:104px"><col class="hm" style="width:54px"><col style="width:40px"></colgroup><thead><tr><th>Code</th><th>Item</th><th class="hm">Category</th><th>Stock</th><th class="hm r">Min</th><th></th></tr></thead><tbody>${shown.map(prodRow).join('')}</tbody></table>`:'<div class="empty">No items match. Add a category, then click Add product.</div>'}
-  ${rows.length>shown.length?`<button class="sm" style="margin-top:10px" data-act="plim">Show more (${rows.length-shown.length} left)</button>`:''}
-  <div class="sub" style="margin-top:10px">Showing ${shown.length} of ${rows.length} · click a row to edit its product</div></div>`;
+  <div class="card etable prodcard"><h2><span>All products <span class="sub">· ${rows.length}</span></span></h2>
+  <div class="filters">${sbox('q','Search name or code',S.q)}${cat?`<button class="sm" data-act="rencat">Rename category</button><button class="sm del" data-act="delcatsel">Delete category</button>`:''}<button class="sm" data-act="pclear">Clear filters</button></div>
+  <div style="overflow:visible;${S.pm?'min-height:460px':''}"><table class="tbl"><colgroup><col><col class="hm" style="width:14%"><col class="hm" style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:150px"></colgroup><thead><tr>${heads}<th class="r">Actions</th></tr></thead><tbody>${shown.map(prodRow).join('')}</tbody></table>
+  ${shown.length?'':'<div class="empty">No products match. Clear the filters, or click New product.</div>'}</div>
+  ${rows.length>shown.length?`<button class="sm" style="margin:10px 16px" data-act="plim">Show more (${rows.length-shown.length} left)</button>`:''}</div>`;
+}
+function prodRow(r){
+  const st=pstat(r),qty=r.none?'<span class="sub">No variants</span>':r.off?'<span class="pill">Switched off</span>':`<span class="pill ${st==='out'?'bad':st==='low'?'warn':'ok'}">${r.qty} ${esc(r.p.unit||'')}</span>`;
+  const btn=(act,id,icon,label)=>`<button class="ab ${icon}" data-act="${act}" data-id="${esc(id)}" title="${label}" aria-label="${label}">${ic(icon)}</button>`;
+  const more=r.none?'':kebab(r.id,`<button data-act="varprice" data-id="${esc(r.id)}">Set prices</button><button data-act="varmin" data-id="${esc(r.id)}">Set minimum</button><button data-act="varoff" data-id="${esc(r.id)}">${r.off?'Switch on':'Switch off'}</button><button class="del" data-act="delprod" data-id="${r.pid}">Delete whole product</button>`);
+  return `<tr class="${r.off?'off':''}" data-act="editprod" data-id="${r.pid}"><td><div class="who2"><i class="avatar ${avc(r.p.name||'')}">${esc(ini(r.p.name||''))}</i><div class="grow"><b>${esc(r.desc)}</b><div class="sub">${esc(r.code)}</div></div></div></td><td class="hm sub">${esc(r.cat)}</td><td class="hm">${r.buy?rs2(r.buy):'—'}</td><td>${r.sell?rs2(r.sell):'—'}</td><td>${qty}</td><td class="r" style="white-space:nowrap">${btn('editprod',r.pid,'edit','Edit')}${r.none?'':btn('ordprod',r.code,'cart','Order from supplier')}${btn(r.none?'delprod':'vardel',r.none?r.pid:r.id,'trash','Delete')}${more}</td></tr>`;
 }
 const tvals=(p,re)=>{const t=((p||{}).vtypes||[]).find(x=>re.test(x.name));return t?t.values.map(x=>x.v):[];};
 function lists(f,full){
@@ -2132,7 +2145,7 @@ document.addEventListener('click',async e=>{
   if(act!=='umenu'&&S.umenu){S.umenu=false;render();}
   if(act==='side'){if(window.innerWidth<=991)S.sideOpen=!S.sideOpen;else{S.mini=!S.mini;try{localStorage.setItem('pos_mini',S.mini?'1':'');}catch(_){}}render();return;}
   if(act==='umenu'){S.umenu=!S.umenu;render();return;}
-  if(act==='nav'){S.pof=null;S.poid='';S.poprint='';S.postat='';S.sideOpen=false;S.eid=null;S.erole='';S.estat='';S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.pid='';S.pform=null;S.bform=null;S.payform=null;S.pfilter='';S.ptype='';S.waybill=null;S.bizform=false;S.otype='';S.ophase='';S.ocust='';S.odue='';S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';S.jq='';S.jtype='';S.jcust='';S.jstage='';S.jdue='';S.jchip='';S.ostat='';S.wweek=null;S.wrec=null;S.prec=null;S.rprint=null;render();window.scrollTo(0,0);}
+  if(act==='nav'){S.pm='';S.psort=null;S.pr={};S.pof=null;S.poid='';S.poprint='';S.postat='';S.sideOpen=false;S.eid=null;S.erole='';S.estat='';S.view=v;S.wid=null;S.jobForm=false;S.editJob=null;S.editProd=null;S.prodForm=false;S.pf=null;S.jobView=null;S.wform=null;S.zoom=null;S.ledit=null;S.eform=null;S.lopen=false;S.lvf={};S.pid='';S.pform=null;S.bform=null;S.payform=null;S.pfilter='';S.ptype='';S.waybill=null;S.bizform=false;S.otype='';S.ophase='';S.ocust='';S.odue='';S.lvstat='';S.lvemp='';S.lvtype='';S.lemp='';S.pstat='';S.lstat='';S.lworker='';S.wfilter='';S.gf=null;S.gview=null;S.gstat='';S.gsrc='';S.gper='';S.sstage='';S.sstat='';S.ssize='';S.scolor='';S.sform=false;S.q='';S.jq='';S.jtype='';S.jcust='';S.jstage='';S.jdue='';S.jchip='';S.ostat='';S.wweek=null;S.wrec=null;S.prec=null;S.rprint=null;render();window.scrollTo(0,0);}
   else if(act==='out'){signOut(auth);}
   else if(act==='csv'){exportCsv(id);}
   else if(act==='rtab'){S.rtab=id;render();}
@@ -2168,7 +2181,7 @@ document.addEventListener('click',async e=>{
   else if(act==='goto'){const e=document.getElementById(b.dataset.t);if(e)e.scrollIntoView({behavior:'smooth'});}
   else if(act==='numberall'){(async()=>{for(const w of S.wrk.filter(x=>!x.no)){const n=await nextNo('worker');save(updateDoc(doc(db,'workers',w.id),{no:'OW-'+String(n).padStart(4,'0')}));}})();}
   else if(act==='menu'){S.menu=S.menu===id?null:id;render();}
-  else if(act==='pstat'){S.pstat=id;S.plim=100;render();}
+  else if(act==='pstat'){S.pstat=id;S.plim=100;S.pm='';render();}
   else if(act==='plim'){S.plim+=100;render();}
   else if(act==='wfilter'){S.wfilter=id;render();}
   else if(act==='ltype'){S.ltype=id;S.ledit=null;render();}
@@ -2208,6 +2221,11 @@ document.addEventListener('click',async e=>{
   else if(act==='ipay'){const p=S.invoices.find(x=>x.id===id);if(p){const r=await askDlg({title:'Record payment',ok:'Save payment',fields:[{name:'amt',label:'Amount received (Rs)',type:'number',required:true,value:+(poTotal(p)-n0(p.paid)).toFixed(2)}]});if(r&&n0(r.amt)>0)save(updateDoc(doc(db,'invoices',id),{paid:n0(p.paid)+n0(r.amt)}));}}
   else if(act==='varprice'){const x=S.variants.find(y=>y.id===id);if(x){const r=await askDlg({title:'Prices for '+x.code,sub:'Leave blank to use the product price.',ok:'Save prices',fields:[{name:'buy',label:'Buying price per piece (Rs)',type:'number',value:x.buy||''},{name:'sell',label:'Selling price per piece (Rs)',type:'number',value:x.sell||''}]});if(r)save(updateDoc(doc(db,'variants',id),{buy:r.buy,sell:r.sell}));}}
   else if(act==='grp'){openGroups[id]=!openGroups[id];try{localStorage.setItem('pos_groups',JSON.stringify(openGroups));}catch(_){}render();}
+  else if(act==='pcol'){S.pm=S.pm===id?'':id;render();}
+  else if(act==='psort'){const [k,d]=id.split(':');S.psort={k,d:+d};S.pm='';render();}
+  else if(act==='pcat'){S.catSel=id;S.pm='';render();}
+  else if(act==='pclear'){S.pm='';S.psort=null;S.pr={};S.pstat='';S.catSel='';S.q='';render();}
+  else if(act==='ordprod'){const v0=findCode(id);S.view='po';S.poid='';S.pof={...blankPo(),lines:[{item:id,qty:'',unit:(v0&&v0.p.unit)||'pcs',rate:priceOf(id,'buy')}]};render();window.scrollTo(0,0);}
   else if(act==='newgrn'){S.view='grn';S.gf=blankGf();S.gview=null;render();window.scrollTo(0,0);}
   else if(act==='gclose'){S.gf=null;render();}
   else if(act==='gback'){S.gview=null;render();}
@@ -2377,6 +2395,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='gsq'){e.preventDefault();const f=document.querySelector('.gsr');if(f)f.click();return;}
   if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('addval')){e.preventDefault();addVal(e.target);}
 });
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.pr;if(k){S.pr={...S.pr,[k]:e.target.value};render();}});
+document.addEventListener('click',e=>{if(S.pm&&!e.target.closest('.colm,.colh')){S.pm='';render();}});
 document.addEventListener('submit',async e=>{
   e.preventDefault();
   const f=e.target,kind=f.dataset.form,d=Object.fromEntries(new FormData(f));
