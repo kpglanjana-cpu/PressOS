@@ -267,17 +267,26 @@ main{padding:26px 30px 40px}
 .sheet.a4 .smeta{font-size:12.5px;line-height:1.5}
 .sheet.a4 .wb-stick{height:70px}
 .sheet.a4 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.sheet.a4{display:flex;flex-direction:column}
-.sheet.a4 .part{display:block}
-.sheet.a4 .cutline{margin:14px 0 10px;border-top:2px dashed #555;text-align:center;line-height:0}
-.sheet.a4 .cutline span{background:#fff;padding:0 10px;font-size:11px;color:#555;line-height:1}
-.sheet.a4 .part{flex:1 1 0;display:flex;flex-direction:column}
-.sheet.a4{min-height:1060px}
-.sheet.a4 .cutline{margin:12px 0}
-.sheet.a4 .wbpart .wb-stick{margin-top:auto;height:80px}
-@media print{.sheet.a4{height:280mm}.sheet.a4 .art{max-height:70mm}}
+/* A4: production sheet on the top half, two delivery notes of a quarter page each */
+.sheet.a4{box-sizing:border-box;width:210mm;max-width:none;height:297mm;margin:0 auto;padding:8mm;border-radius:0;overflow:hidden}
+.sheet.a4 *{box-sizing:border-box}
+.sheet.a4 .part{overflow:hidden}
+.sheet.a4 .prodpart{height:140.4mm;padding-bottom:3mm}
+.sheet.a4 .wbpart{height:74.25mm;padding:3mm 0;border-top:2px dashed #555}
+.sheet.a4 .wbpart:last-child{height:65.8mm;padding-bottom:0}
+.sheet.a4 .fit{display:flow-root}
+.sheet.a4 .art{max-height:85mm}
+.sheet.a4 .sw{width:18px;height:18px}
+.sheet.a4 .crow{margin-top:4px}
+.sheet.a4 .wbhead{display:flex;justify-content:space-between;align-items:baseline}
+.sheet.a4 .wbhead .sno{font-size:19px}
+.sheet.a4 .wbrow{display:grid;grid-template-columns:1fr 1.25fr 72mm;gap:2.5mm;margin-top:2mm}
+.sheet.a4 .wb-box{padding:2mm 2.5mm;font-size:11.5px;line-height:1.4;overflow-wrap:anywhere}
+.sheet.a4 .wbrow .wb-stick{height:auto;min-height:32mm;margin:0}
+.sheet.a4 .wbpart .contents{margin-top:2mm;padding:1.5mm 2.5mm;font-size:12px}
+.sheetwrap:has(.sheet.a4){max-width:none;overflow-x:auto}
 @page{size:A4;margin:8mm}
-@media print{.sheet.a4{max-width:none;width:100%;font-size:11.5px;page-break-inside:avoid;break-inside:avoid}.sheet.a4 .art{max-height:85mm}.sheet.a4 .sw{width:18px;height:18px}.sheet.a4 .crow{margin-top:4px}.sheet.a4 .sub2{font-size:10.5px}}
+@media print{.sheetwrap:has(.sheet.a4){overflow:visible}.sheet.a4{width:194mm;height:280.6mm;padding:0;margin:0;break-inside:avoid}}
 
 /* ============ Paces-style theme layer ============ */
 :root{--bg:#f2f4f8;--card:#fff;--ink:#313a46;--head:#1f2937;--mut:#8a94a6;--line:#e9ecf2;--acc:#3e63dd;--acc2:#2f51c4;--tint:#ebf0fd;--tintt:#3e63dd;
@@ -1596,7 +1605,7 @@ document.addEventListener('change',e=>{const n=e.target.dataset&&e.target.datase
 function render(){
   const el=document.getElementById('app');
   if(!S.user){el.innerHTML='<div class="loginwrap">'+loginView()+'</div>';return;}
-  if(S.sheet){const h=sheetView();if(h){el.innerHTML=h;return;}}
+  if(S.sheet){const h=sheetView();if(h){el.innerHTML=h;fitSheet();return;}}
   if(S.wrec){const h=wrecView();if(h){el.innerHTML=h;return;}}
   if(S.prec){const h=precView();if(h){el.innerHTML=h;return;}}
   if(S.poprint){const h=poPrintView();if(h){el.innerHTML=h;return;}}
@@ -1743,21 +1752,27 @@ function sheetView(){
   const dt=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
   const lines=t=>String(t||'').split('\n').map(esc).join('<br>');
   const desc=[j.product,j.size,j.color,j.gsm?j.gsm+' gsm':''].filter(Boolean).join(', ');
+  const note=`<div class="part wbpart"><div class="fit"><div class="wbhead"><div class="sub2">DELIVERY NOTE · WAYBILL</div><div class="sno">${esc(j.no)}</div></div>
+  <div class="cols wbrow"><div class="wb-box"><div class="sub2">FROM (SENDER)</div><div style="font-size:14px;font-weight:700">${esc(BIZ.name)}</div><div>${esc(BIZ.addr)}</div><div>Tel: ${BIZ.phones.map(esc).join(' / ')}</div></div>
+  <div class="wb-box wb-to"><div class="sub2">TO (CUSTOMER)</div><div style="font-size:14px;font-weight:700">${esc(j.customer||'')}</div><div>${lines(j.addr)}</div><div>${[j.ph1,j.ph2].filter(Boolean).length?'Tel: '+[j.ph1,j.ph2].filter(Boolean).map(esc).join(' / '):''}</div></div>
+  <div class="wb-stick"><div>Tracking barcode sticker</div><div style="font-size:11px">stick here · about 70 x 30 mm</div></div></div>
+  <div class="contents"><div class="sub2">CONTENTS OF PARCEL</div><div><b>${esc(desc)}</b>${j.code?' · '+esc(j.code):''}${j.qty?' · '+esc(j.qty)+' pcs':''}${j.packs?' · '+esc(j.packs)+' package'+(+j.packs===1?'':'s'):''}</div>${j.hnote?`<div><span class="sub2">Handling note:</span> ${esc(j.hnote)}</div>`:''}</div></div></div>`;
   return `<div class="sheetwrap"><div class="noprint bar" style="flex-wrap:wrap"><button data-act="closesheet">Back to jobs</button><button class="pri" data-act="print">Print (A4)</button></div>
   <div class="noprint card" style="padding:12px 16px"><div class="form"><div><label>Packages</label><input data-wb="packs" type="number" min="1" value="${esc(j.packs||'')}"></div><div><label>Courier</label><input data-wb="courier" value="${esc(j.courier||'')}" placeholder="PickMe"></div><div><label>Handling note</label><input data-wb="hnote" value="${esc(j.hnote||'')}"></div><div><label>Tracking number</label><input data-wb="tracking" value="${esc(j.tracking||'')}"></div><div><button class="sm pri" data-act="wbtrack" ${j.trackAdded?'disabled':''}>${j.trackAdded?'Added to Deliveries':'Add to Deliveries'}</button></div></div></div>
   <div class="sheet a4">
-  <div class="part prodpart"><div class="shead"><div><div class="sub2">PRODUCTION SHEET · ${esc(j.ptype)}</div><div class="sno">${esc(j.no)}</div></div></div>
+  <div class="part prodpart"><div class="fit"><div class="shead"><div><div class="sub2">PRODUCTION SHEET · ${esc(j.ptype)}</div><div class="sno">${esc(j.no)}</div></div></div>
   <div class="cols prodrow"><div><div class="sub2">Product details</div><table>${rows.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>
   <div class="sub2" style="margin-top:8px">Printing colors</div>${cols.length?cols.map(c=>`<div class="crow"><i class="sw" style="background:${c.hex||'repeating-linear-gradient(45deg,#ddd,#ddd 4px,#fff 4px,#fff 8px)'}"></i><span>${esc(c.n)} <span class="sub2">${esc(c.c)}</span></span></div>`).join(''):'<div class="sub2">No colors listed.</div>'}
   ${j.notes?`<div class="sub2" style="margin-top:8px">Special instructions</div><div>${lines(j.notes)}</div>`:''}</div>
   <div><div class="sub2">Artwork</div>${j.art?`<img class="art" src="${j.art}" alt="Artwork">`:'<div class="art noart">No artwork uploaded</div>'}</div></div>
 </div>
-  <div class="cutline"></div>
-  <div class="part wbpart"><div class="shead"><div><div class="sub2">DELIVERY NOTE · WAYBILL</div><div class="sno">${esc(j.no)}</div></div></div>
-  <div class="cols wbrow"><div class="wb-box"><div class="sub2">FROM (SENDER)</div><div style="font-size:14px;font-weight:700">${esc(BIZ.name)}</div><div>${esc(BIZ.addr)}</div><div>Tel: ${BIZ.phones.map(esc).join(' / ')}</div></div>
-  <div class="wb-box wb-to"><div class="sub2">TO (CUSTOMER)</div><div style="font-size:14px;font-weight:700">${esc(j.customer||'')}</div><div>${lines(j.addr)}</div><div>${[j.ph1,j.ph2].filter(Boolean).length?'Tel: '+[j.ph1,j.ph2].filter(Boolean).map(esc).join(' / '):''}</div></div></div>
-  <div class="contents"><div class="sub2">CONTENTS OF PARCEL</div><div><b>${esc(desc)}</b>${j.code?' · '+esc(j.code):''}${j.qty?' · '+esc(j.qty)+' pcs':''}${j.packs?' · '+esc(j.packs)+' package'+(+j.packs===1?'':'s'):''}</div>${j.hnote?`<div><span class="sub2">Handling note:</span> ${esc(j.hnote)}</div>`:''}</div>
-  <div class="wb-stick"><div>Tracking barcode sticker</div><div style="font-size:11px">stick here · about 70 x 30 mm</div></div></div></div></div>`;
+  </div>${note}${note}</div></div>`;
+}
+function fitSheet(){
+  document.querySelectorAll('.sheet.a4 .part').forEach(p=>{
+    const f=p.querySelector('.fit'),run=()=>{f.style.zoom=1;const c=getComputedStyle(p),room=p.clientHeight-parseFloat(c.paddingTop)-parseFloat(c.paddingBottom);let z=1;while(f.getBoundingClientRect().height>room&&z>.5){z-=.02;f.style.zoom=z;}};
+    run();f.querySelectorAll('img').forEach(i=>i.addEventListener('load',run));
+  });
 }
 function shrink(file,max){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,(max||900)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',.8));};im.onerror=rej;im.src=URL.createObjectURL(file);});}
 async function nextNo(k){return runTransaction(db,async t=>{const r=doc(db,'meta','counters');const sn=await t.get(r);const n=(sn.exists()?sn.data()[k]||0:0)+1;t.set(r,{[k]:n},{merge:true});return n;});}
