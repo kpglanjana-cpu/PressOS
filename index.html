@@ -684,6 +684,7 @@ button.pri.dng:hover{background:#cc3a3f;border-color:#cc3a3f}
 .ab{border:0;background:none;padding:6px;cursor:pointer;color:#3b82c4}.ab svg{width:17px;height:17px}.ab.cart{color:#2f9e73}.ab.trash{color:#c2366f}
 :root{--bg:#f5f5f6;--acc:#5457cd;--acc2:#4245b0;--tint:#eeeefc;--tintt:#4245b0}
 .card{border-radius:10px;box-shadow:none}.tbl th{position:relative;background:#f8f9fe;color:#4b4e72;text-transform:none;letter-spacing:0;font-size:13px}.tbl td{padding-top:13px;padding-bottom:13px}.sheet .tbl td{padding-top:4px;padding-bottom:4px}
+.etable{overflow:visible}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -1052,12 +1053,12 @@ function ledgerView(){
   const row=x=>{
     const k=kind(x),st=x.type==='receive'?(+x.rej?esc(x.rej)+' rejected':'<span class="sub">No rejects</span>'):k==='ret'?'<span class="pill ok">Returned</span>':k==='late'?'<span class="pill bad">Overdue</span>':'<span class="pill warn">Out</span>';
     const items=`${x.type==='issue'?`<button data-act="done" data-id="${x.id}" data-v="${x.done?'0':'1'}">${x.done?'Reopen':'Mark returned'}</button>`:''}<button data-act="ledit" data-id="${x.id}">Edit</button><button class="del" data-act="deltxn" data-id="${x.id}">Delete</button>`;
-    return `<tr><td>${esc(x.date||'')}</td><td><span class="pill ${x.type==='issue'?'warn':'ok'}">${x.type==='issue'?'Issued':'Received'}</span></td><td class="ell">${esc(wname(x.workerId))}</td><td class="ell">${esc(x.item)}${x.job?' · '+esc(x.job):''}</td><td class="r">${esc(x.qty)}</td><td>${st}</td><td class="r">${kebab(x.id,items)}</td></tr>`;
+    return `<tr><td>${esc(x.date||'')}</td><td><span class="pill ${x.type==='issue'?'warn':'ok'}">${x.type==='issue'?'Issued':'Received'}</span></td><td class="ell">${esc(wname(x.workerId))}</td><td class="ell">${(j=>j?esc(j.name)+(pKey(x.item)===pKey(j.bag)?'':' · '+esc(x.item)):esc(x.item)+(x.job?' · '+esc(x.job):''))(pJobs().find(j=>j.no===x.job))}</td><td class="r">${esc(x.qty)}</td><td>${st}</td><td class="r">${kebab(x.id,items)}</td></tr>`;
   };
   return `<div class="card"><h2><span>${S.ledit?'Edit entry':'New entry'}</span><span class="seg"><button class="${iss?'on':''}" data-act="ltype" data-id="issue">Issue materials</button><button class="${!iss?'on':''}" data-act="ltype" data-id="receive">Receive products</button></span></h2>
   <form data-form="ledger" ${S.ledit?`data-id="${S.ledit}"`:''}><div class="form">
-  <div><label>Worker</label><input name="wpick" required list="dl-wpick" autocomplete="off" placeholder="Type name or number" value="${esc(wsel?wLabel(S.wrk.find(w=>w.id===wsel)):'')}"><datalist id="dl-wpick">${S.wrk.map(w=>`<option value="${esc(wLabel(w))}">`).join('')}</datalist></div>
-  <div><label>Item or code</label><input name="item" required list="dl-stock" value="${v('item')}"></div>
+  <div><label>Worker</label><input name="wpick" required data-list="dl-wpick" autocomplete="nope" placeholder="Type name or number" value="${esc(wsel?wLabel(S.wrk.find(w=>w.id===wsel)):'')}"><datalist id="dl-wpick">${S.wrk.map(w=>`<option value="${esc(wLabel(w))}">`).join('')}</datalist></div>
+  <div><label>Item or code</label><input name="item" required data-list="dl-stock" autocomplete="nope" value="${v('item')}"></div>
   <div><label>${iss?'Quantity':'Good quantity'}</label><input name="qty" type="number" min="0" step="any" required value="${v('qty')}"></div>
   ${iss?`<div><label>Unit</label><input name="unit" value="${v('unit')}" placeholder="sheets, rolls"></div>`:`<div><label>Rejected</label><input name="rej" type="number" min="0" step="any" value="${esc(E.rej||0)}"></div>`}
   <div><label>Pasting job</label><select name="job"><option value="">No job</option>${E.job&&!pJobs().some(j=>j.no===E.job)?`<option selected>${esc(E.job)}</option>`:''}${pJobs().map(j=>`<option value="${esc(j.no)}" ${j.no===(E.job||S.ljob)?'selected':''}>${esc(j.name)}</option>`).join('')}</select></div>
@@ -1111,13 +1112,13 @@ function gfView(){
   <div class="form">
   <div><label>Date</label><input data-gf="date" type="date" value="${esc(g.date)}"></div>
   <div><label>Source</label><select data-gf="source">${GSRC.map(x=>opt(x,g.source)).join('')}</select></div>
-  <div><label>${sup?'Supplier name':'Company'}</label><input data-gf="party" list="dl-partners" value="${esc(g.party)}"></div>
+  <div><label>${sup?'Supplier name':'Company'}</label><input data-gf="party" data-list="dl-partners" autocomplete="nope" value="${esc(g.party)}"></div>
   <div><label>${sup?'Delivery note or invoice no.':'Job number'}</label><input data-gf="ref" value="${esc(g.ref)}"></div>
   <div><label>Received by</label><input data-gf="by" value="${esc(g.by)}"></div></div>
   <div class="sub" style="margin:14px 0 6px"><b>Items received</b></div>
   <table class="tbl"><colgroup><col style="width:130px"><col class="hm"><col style="width:76px"><col style="width:76px"><col style="width:76px"><col style="width:150px"><col style="width:34px"></colgroup>
   <thead><tr><th>Code</th><th class="hm">Item</th><th>Ordered</th><th>Received</th><th>Rejected</th><th>Goes into</th><th></th></tr></thead><tbody>
-  ${g.lines.map((l,i)=>`<tr><td><input data-gl="item" data-i="${i}" list="dl-stock" value="${esc(l.item)}"></td><td class="hm ell sub gdesc">${esc(itemLabel(l.item))}</td><td><input data-gl="ordered" data-i="${i}" type="number" min="0" step="any" value="${esc(l.ordered)}"></td><td><input data-gl="received" data-i="${i}" type="number" min="0" step="any" value="${esc(l.received)}"></td><td><input data-gl="rejected" data-i="${i}" type="number" min="0" step="any" value="${esc(l.rejected)}"></td><td><select data-gl="stage" data-i="${i}"><option value="">Choose stage</option>${STAGES.map(x=>opt(x,l.stage)).join('')}</select></td><td class="r"><button class="kebab" data-act="grmline" data-i="${i}" aria-label="Remove line">×</button></td></tr>`).join('')}</tbody></table>
+  ${g.lines.map((l,i)=>`<tr><td><input data-gl="item" data-i="${i}" data-list="dl-stock" autocomplete="nope" value="${esc(l.item)}"></td><td class="hm ell sub gdesc">${esc(itemLabel(l.item))}</td><td><input data-gl="ordered" data-i="${i}" type="number" min="0" step="any" value="${esc(l.ordered)}"></td><td><input data-gl="received" data-i="${i}" type="number" min="0" step="any" value="${esc(l.received)}"></td><td><input data-gl="rejected" data-i="${i}" type="number" min="0" step="any" value="${esc(l.rejected)}"></td><td><select data-gl="stage" data-i="${i}"><option value="">Choose stage</option>${STAGES.map(x=>opt(x,l.stage)).join('')}</select></td><td class="r"><button class="kebab" data-act="grmline" data-i="${i}" aria-label="Remove line">×</button></td></tr>`).join('')}</tbody></table>
   <div class="acts2"><button class="sm" data-act="gaddline">+ Add line</button><span class="sub" id="gtot">${gtotHtml(g)}</span></div>
   <div class="two" style="margin-top:14px"><div><div class="sub" style="margin-bottom:4px">Delivery note photo</div>${g.img?`<img class="thumb" src="${g.img}" alt="Delivery note"> `:''}<label class="upl"><span>${g.img?'Replace photo':'Upload or take a photo'}</span><input type="file" data-gfile accept="image/*" hidden></label></div>
   <div><div class="sub" style="margin-bottom:4px">Notes</div><textarea data-gf="notes" rows="2" placeholder="Damaged cartons, late delivery">${esc(g.notes)}</textarea></div></div>
@@ -1503,9 +1504,9 @@ function poForm(){
   const inp=(k,l,t,extra)=>`<div><label>${l}</label><input data-po="${k}" type="${t}" value="${esc(p[k])}" ${extra||''}></div>`;
   const cell=(l,i,k,t,extra)=>`<td><input data-po="${k}" data-i="${i}" type="${t}" value="${esc(l[k])}" aria-label="${k}" ${extra||''}></td>`;
   return `<div class="card"><h2><span>${p.id?'Edit '+esc(p.no):'New '+dk().title.toLowerCase()}</span></h2><div class="form">
-  ${inp('party',dk().party,'text',`list="${S.view==='po'?'dl-partners':'dl-cust'}" autocomplete="off"`)}<datalist id="dl-cust">${[...new Set(S.jobs.map(j=>j.customer).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>${inp('phone','WhatsApp number','tel','placeholder="077 123 4567"')}${inp('date','Date','date')}${inp('need',S.view==='po'?'Needed by':S.view==='quo'?'Valid until':'Payment due','date')}
+  ${inp('party',dk().party,'text',`data-list="${S.view==='po'?'dl-partners':'dl-cust'}" autocomplete="nope"`)}<datalist id="dl-cust">${[...new Set(S.jobs.map(j=>j.customer).filter(Boolean))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>${inp('phone','WhatsApp number','tel','placeholder="077 123 4567"')}${inp('date','Date','date')}${inp('need',S.view==='po'?'Needed by':S.view==='quo'?'Valid until':'Payment due','date')}
   <div class="full" style="overflow-x:auto"><table class="tbl" style="min-width:520px"><colgroup><col><col style="width:90px"><col style="width:80px"><col style="width:110px"><col style="width:40px"></colgroup><thead><tr><th>Item or code</th><th>Qty</th><th>Unit</th><th>Rate (Rs)</th><th></th></tr></thead><tbody>
-  ${p.lines.map((l,i)=>`<tr>${cell(l,i,'item','text','list="dl-stock" autocomplete="off"')}${cell(l,i,'qty','number','min="0" step="any"')}${cell(l,i,'unit','text')}${cell(l,i,'rate','number','min="0" step="any"')}<td><button type="button" class="kebab" data-act="pormline" data-i="${i}" aria-label="Remove line">×</button></td></tr>`).join('')}</tbody></table></div>
+  ${p.lines.map((l,i)=>`<tr>${cell(l,i,'item','text','data-list="dl-stock" autocomplete="nope" autocomplete="off"')}${cell(l,i,'qty','number','min="0" step="any"')}${cell(l,i,'unit','text')}${cell(l,i,'rate','number','min="0" step="any"')}<td><button type="button" class="kebab" data-act="pormline" data-i="${i}" aria-label="Remove line">×</button></td></tr>`).join('')}</tbody></table></div>
   <div class="full"><button type="button" data-act="poaddline">+ Add item</button> <span class="sub">Total: <b id="pototal">${rs2(poTotal(p))}</b></span></div>
   <div class="full"><label>Notes</label><textarea data-po="notes" rows="2">${esc(p.notes)}</textarea></div>
   <div class="full"><button class="pri" data-act="posave">Save ${dk().title.toLowerCase()}</button> <button type="button" data-act="poclose">Cancel</button></div></div></div>`;
@@ -1619,7 +1620,7 @@ const pTable=(h,rows)=>`<div style="overflow-x:auto"><table class="tbl" style="t
 const pPill=m=>m.done?'<span class="pill ok">Done</span>':m.iss?'<span class="pill warn">In progress</span>':'<span class="pill info">Not issued</span>';
 function pForm(j){return `<div class="card"><h2><span>${j.id?'Edit '+esc(j.no):'New pasting job'}</span></h2><form class="form" data-form="pjob" ${j.id?`data-id="${j.id}"`:''}>
   <div><label>Job name</label><input name="name" required value="${esc(j.name||'')}"></div>
-  <div><label>Stock code (optional)</label><input name="bag" list="dl-pbag" value="${esc(j.bag||'')}"><datalist id="dl-pbag">${allItems().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+  <div><label>Stock code (optional)</label><input name="bag" data-list="dl-pbag" autocomplete="nope" value="${esc(j.bag||'')}"><datalist id="dl-pbag">${allItems().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
   <div><label>Quantity</label><input name="qty" type="number" min="1" required value="${esc(j.qty||'')}"></div>
   <div><label>Pay per bag (Rs)</label><input name="rate" type="number" min="0" step="any" value="${esc(j.rate||'')}" placeholder="Needed to pay workers"></div>
   <div class="full"><button class="pri">${j.id?'Save job':'Add job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form></div>`;}
@@ -1747,7 +1748,7 @@ function fld([n,l,t,o,req,g,ls],v){
   else if(t==='cat')i=`<select name="${n}" ${req?'required':''}><option value="">Choose category</option>${S.cats.map(c=>opt(c.name,v)).join('')}</select>`;
   else if(t==='area')i=`<textarea name="${n}" rows="3">${esc(v)}</textarea>`;
   else if(t==='file')i=`<input type="file" name="${n}" accept="image/*">`;
-  else i=`<input name="${n}" type="${t}" ${t==='number'?'min="0" step="any"':''} value="${esc(v)}" ${ls?`list="${ls}" autocomplete="off"`:''} ${req?'required':''}>`;
+  else i=`<input name="${n}" type="${t}" ${t==='number'?'min="0" step="any"':''} value="${esc(v)}" ${ls?`data-list="${ls}" autocomplete="nope"`:''} ${req?'required':''}>`;
   return `<div class="${t==='area'||t==='file'?'full':''}${g?' g-'+g:''}"><label>${l}</label>${i}</div>`;
 }
 function jobForm(j){
@@ -2170,7 +2171,7 @@ function updChain(id,fn){
 function stockForm(){
   return `<div class="card"><h2><span>Receive or adjust stock</span></h2><form class="form" data-form="smove">
   <div><label>Stage</label><select name="stage">${STAGES.map(x=>opt(x,S.sstage)).join('')}</select></div>
-  <div><label>Item or code</label><input name="item" required list="dl-stock" placeholder="Type a code, like TW7x10"></div>
+  <div><label>Item or code</label><input name="item" required data-list="dl-stock" autocomplete="nope" placeholder="Type a code, like TW7x10"></div>
   <div><label>Action</label><select name="dir"><option value="in">Add to stock</option><option value="out">Remove from stock</option></select></div>
   <div><label>Quantity</label><input name="qty" type="number" min="0" step="any" required></div>
   <div><label>Reason</label><input name="why" placeholder="From supplier, count correction"></div>
@@ -2267,7 +2268,7 @@ function jobDetail(){
   <div class="card"><h2><span>Outsourced chain</span></h2>${ch.length?ch.map((x,i)=>stepRow(j,x,i)).join(''):'<div class="empty">No outside steps yet. Add the first one below.</div>'}
   <form class="form" data-form="step" data-id="${j.id}" style="margin-top:14px">
   <div><label>Step</label><select name="kind">${STEPK.map(k=>opt(k,'')).join('')}</select></div>
-  <div><label>Company</label><input name="company" required list="dl-partners"></div>
+  <div><label>Company</label><input name="company" required data-list="dl-partners" autocomplete="nope"></div>
   <div><label>PickMe tracking</label><input name="tracking"></div>
   <div><label>Date sent</label><input name="sent" type="date" value="${today()}"></div>
   <div><label>Quantity</label><input name="qty" type="number" min="0" step="any"></div>
