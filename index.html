@@ -737,7 +737,7 @@ function listen(){
   merged('stock',[C('stock')],r=>{S.stock=r;});
   merged('moves',[query(C('moves'),where('created','>=',daysAgo(30).getTime()))],r=>{S.moves=r;});
   merged('attendance',[query(C('attendance'),where('date','>=',ymd(daysAgo(60))))],r=>{S.att={};r.forEach(x=>{S.att[x.id]=x.status;});});
-  merged('ledger',[query(C('ledger'),where('created','>=',daysAgo(90).getTime())),query(C('ledger'),where('done','==',false)),query(C('ledger'),where('job','>',''))],r=>{S.txn=r.sort((a,b)=>(b.created||0)-(a.created||0));});
+  merged('ledger',[query(C('ledger'),where('created','>=',daysAgo(90).getTime())),query(C('ledger'),where('done','==',false)),query(C('ledger'),where('job','>','')),query(C('ledger'),where('type','==','receive'))],r=>{S.txn=r.sort((a,b)=>(b.created||0)-(a.created||0));});
   merged('jobs',[query(C('jobs'),where('created','>=',daysAgo(180).getTime())),query(C('jobs'),where('status','!=','Delivered')),query(C('jobs'),where('owing','==',true))],r=>{S.jobs=r.sort((a,b)=>(b.created||0)-(a.created||0));});
   merged('deliveries',[query(C('deliveries'),where('created','>=',daysAgo(90).getTime())),query(C('deliveries'),where('status','in',['Dispatched','In transit']))],r=>{S.del=r.sort((a,b)=>(b.created||0)-(a.created||0));});
 }
@@ -1020,7 +1020,7 @@ function wrkView(){
   const info=x=>{const o=S.txn.filter(y=>y.workerId===x.id&&y.type==='issue'&&!y.done);return {w:x,o:o.length,l:o.filter(isOverdue).length};};
   const all=S.wrk.map(info);
   const lots=all.reduce((a,x)=>a+x.o,0),late=all.reduce((a,x)=>a+x.l,0),withM=all.filter(x=>x.o>0).length;
-  const from=S.wweek||monOf(today()),topay=S.wrk.reduce((a,x)=>{const sm=weekSum(x,from);return a+(sm.paid?0:sm.total);},0);
+  const from=S.wweek||monOf(today()),topay=S.wrk.reduce((a,x)=>a+owed(x),0);
   const list=all.filter(x=>!q||[x.w.name,x.w.no,x.w.idno,x.w.phone].some(y=>(y||'').toLowerCase().includes(q))).filter(x=>f==='out'?x.o>0:f==='late'?x.l>0:true);
   const unnum=S.wrk.filter(x=>!x.no).length;
   const chip=(k,l,n)=>`<button class="chipf ${f===k?'on':''}" data-act="wfilter" data-id="${k}">${l} ${n}</button>`;
@@ -1028,7 +1028,7 @@ function wrkView(){
   const row=x=>{const w=x.w,items=`<button data-act="openwrk" data-id="${w.id}">Open profile</button><button data-act="editwrk" data-id="${w.id}">Edit</button><button class="del" data-act="delwrk" data-id="${w.id}">Delete</button>`;
     return `<tr data-act="openwrk" data-id="${w.id}"><td class="ell"><div class="who2"><i class="avatar ${avc(w.name)}">${esc(ini(w.name))}</i><div class="grow"><b>${esc(w.name)}</b><div class="sub">${w.no?esc(w.no):'No number'}</div></div></div></td><td class="hm ell">${esc(w.phone||'—')}</td><td class="hm ell">${esc(w.idno||'—')}</td><td class="hm ell">${esc(w.spec||w.note||'—')}</td><td>${x.l?`<span class="pill bad">${x.l} overdue</span>`:x.o?`<span class="pill warn">${x.o} lot${x.o===1?'':'s'} out</span>`:'<span class="pill ok">Clear</span>'}</td><td class="r">${kebab(w.id,items)}</td></tr>`;};
   return `${fw!==undefined?wForm(fw):''}
-  <div class="grid5 etiles">${stile('Outside workers',S.wrk.length)}${stile('Holding materials',withM,'vioc')}${stile('Material lots out',lots)}${stile('Overdue returns',late,late?'red':'okc')}${stile('Weekly pay to settle',rs(topay),'amb')}</div>
+  <div class="grid5 etiles">${stile('Outside workers',S.wrk.length)}${stile('Holding materials',withM,'vioc')}${stile('Material lots out',lots)}${stile('Overdue returns',late,late?'red':'okc')}${stile('Pay to settle',rs(topay),'amb')}</div>
   ${unnum?`<div class="note"><span>${unnum} worker${unnum>1?'s':''} without a number</span><button class="sm pri" data-act="numberall">Assign numbers</button></div>`:''}
   <div class="card etable"><div class="filters">${sbox('q','Search by name, number, phone or ID',S.q)}</div>
   <div class="chips2">${chip('','All',all.length)}${chip('out','Has materials',withM)}${chip('late','Overdue',all.filter(x=>x.l>0).length)}</div>
@@ -1376,7 +1376,7 @@ edit:'<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
 chart:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'};
 const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>`;
 
-const NAV=[['OVERVIEW',[['home','Dashboard','dash']]],['PASTING',[['jobs','Pasting jobs','job'],['ledger','Issue and receive','swap'],['wrk','Outside workers','users']]],['STOCK AND PURCHASING',[['prod','Products','box'],['stock','Stock','house'],['po','Purchase orders','job'],['grn','GRNs','dl'],['partners','Partners','store']]],['REPORTS',[['reports','Reports','chart']]]];
+const NAV=[['OVERVIEW',[['home','Dashboard','dash']]],['PASTING',[['summ','Bag summary','chart'],['jobs','Pasting jobs','job'],['pay','Worker payments','users'],['ledger','Issue and receive','swap'],['wrk','Outside workers','users']]],['STOCK AND PURCHASING',[['prod','Products','box'],['stock','Stock','house'],['po','Purchase orders','job'],['grn','GRNs','dl'],['partners','Partners','store']]],['REPORTS',[['reports','Reports','chart']]]];
 const openGroups=(()=>{try{return JSON.parse(localStorage.getItem('pos_groups'))||{};}catch(_){return {};}})();
 const BC={orders:'r',wrk:'r',att:'a',jobs:'a',grn:''};
 let _dq=[],_dcur=null;
@@ -1620,6 +1620,7 @@ function pForm(j){return `<div class="card"><h2><span>${j.id?'Edit '+esc(j.no):'
   <div><label>Job name</label><input name="name" required value="${esc(j.name||'')}"></div>
   <div><label>Bag or code</label><input name="bag" required list="dl-pbag" value="${esc(j.bag||'')}"><datalist id="dl-pbag">${allItems().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
   <div><label>Quantity</label><input name="qty" type="number" min="1" required value="${esc(j.qty||'')}"></div>
+  <div><label>Pay per bag (Rs)</label><input name="rate" type="number" min="0" step="any" value="${esc(j.rate||'')}" placeholder="Uses the bag rate if empty"></div>
   <div class="full"><button class="pri">${j.id?'Save job':'Add job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form></div>`;}
 jobsView=function(){
   const one=S.jobView&&pJobs().find(j=>j.id===S.jobView);
@@ -1636,6 +1637,49 @@ homeView=function(){
   return `<div class="card"><h2><span>Open pasting jobs</span><button class="sm" data-act="nav" data-v="jobs">All jobs</button></h2>${active.length?active.map(j=>{const m=pSum(j);return `<div class="row" data-act="pjob" data-id="${j.id}" style="cursor:pointer"><div><b>${esc(j.name)}</b><div class="sub">${esc(j.bag)}: ${m.fin} of ${n0(j.qty)} finished, ${m.out} with workers</div></div>${pPill(m)}</div>`;}).join(''):'<div class="empty">No open pasting jobs.</div>'}</div>
   <div class="card"><h2><span>Overdue returns</span></h2>${late.length?late.map(x=>`<div class="row"><div><b>${esc(wname(x.workerId))}</b><div class="sub">${esc(x.qty)} ${esc(x.item)}, due ${esc(x.due)}</div></div></div>`).join(''):'<div class="empty">Nothing overdue.</div>'}</div>${wkOverview()}`;
 };
+/* ===== Bag summary and worker payments ===== */
+const paidRec=(w,x)=>(w.wpaid||[]).find(p=>p.rates?x.id in p.rates:(x.date>=p.from&&x.date<=p.to&&(x.created||0)<=(p.at||0)));
+const rateFor=x=>{const j=pJobs().find(j=>j.no===x.job);return n0(j&&j.rate)||rateOf(x.item);};
+function paySum(recs,rates){const m={};recs.forEach(x=>{const rate=rates?n0(rates[x.id]):rateFor(x),k=x.item+'|'+rate;m[k]=m[k]||{item:x.item,rate,qty:0,amt:0};m[k].qty+=n0(x.qty);m[k].amt+=n0(x.qty)*rate;});
+  const lines=Object.values(m);return {recs,lines,total:lines.reduce((a,l)=>a+l.amt,0)};}
+const unpaidOf=w=>S.txn.filter(x=>x.workerId===w.id&&x.type==='receive'&&n0(x.qty)>0&&!paidRec(w,x)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+function payView(){
+  const f=S.pf=S.pf||{from:'',to:'',wid:''},off=S.poff=S.poff||{};
+  const cards=S.wrk.filter(w=>!f.wid||w.id===f.wid).map(w=>{
+    const recs=unpaidOf(w).filter(x=>(!f.from||x.date>=f.from)&&(!f.to||x.date<=f.to)),sm=paySum(recs.filter(x=>!off[x.id])),norate=sm.lines.some(l=>!l.rate),past=(w.wpaid||[]).slice(-3).reverse();
+    if(!recs.length&&!(f.wid&&past.length))return '';
+    return `<div class="card"><h2><span>${esc(w.name)} <span class="sub">${esc(w.no||'')}</span></span><b>${rs(sm.total)}</b></h2>
+    ${recs.length?pTable(['Pay','Received','Job','Bag','Qty','Rate','Amount'],recs.map(x=>`<tr><td><input type="checkbox" data-pid="${x.id}" ${off[x.id]?'':'checked'} style="width:18px;height:18px"></td><td>${esc(x.date)}</td><td>${esc(x.job||'')}</td><td>${esc(x.item)}</td><td>${n0(x.qty)}</td><td>${rateFor(x)||'<span class="pill bad">No rate</span>'}</td><td>${rs(n0(x.qty)*rateFor(x))}</td></tr>`).join(''))+(norate?'<div class="note"><span>Set the missing rate below before paying.</span></div>':`<div class="opts"><button class="pri" data-p="pay" data-w="${w.id}">Mark selected paid</button></div>`):'<div class="empty">Nothing unpaid in these dates.</div>'}
+    ${past.map(p=>`<div class="row"><div>Paid ${rs(p.amount)} on ${esc(p.date)}<div class="sub">Received ${esc(p.from)} to ${esc(p.to)}</div></div>${p.rates?`<div class="opts"><button class="sm" data-p="rec" data-w="${w.id}" data-k="${p.at}">Receipt</button><button class="sm" data-p="undo" data-w="${w.id}" data-k="${p.at}">Undo</button></div>`:''}</div>`).join('')}</div>`;}).join('');
+  const bags=[...new Set([...pJobs().map(j=>j.bag),...S.txn.filter(x=>x.type==='receive').map(x=>x.item)])].filter(Boolean);
+  return `<div class="card"><form class="form" onsubmit="return false"><div><label>Received from</label><input type="date" data-pf="from" value="${f.from}"></div><div><label>Received to</label><input type="date" data-pf="to" value="${f.to}"></div><div><label>Worker</label><select data-pf="wid"><option value="">All workers</option>${S.wrk.map(w=>`<option value="${w.id}" ${f.wid===w.id?'selected':''}>${esc(wLabel(w))}</option>`).join('')}</select></div></form></div>
+  ${cards||'<div class="card"><div class="empty">Nothing unpaid in these dates.</div></div>'}
+  <div class="card"><h2><span>Pay per bag (Rs)</span></h2>${bags.map(b=>`<div class="row"><b>${esc(b)}</b><input class="rate" data-item="${esc(b)}" type="number" min="0" step="any" value="${rateOf(b)||''}" style="width:110px"></div>`).join('')||'<div class="empty">Add a pasting job first.</div>'}<div class="sub">A rate set on a pasting job is used instead of this one.</div></div>`;
+}
+function summView(){
+  const m={},row=b=>{const k=pKey(b);return m[k]=m[k]||{bag:b,todo:0,out:0};};
+  pJobs().forEach(j=>{row(j.bag).todo+=Math.max(0,n0(j.qty)-pSum(j).fin);});
+  S.txn.forEach(x=>{const r=m[pKey(x.item)];if(r)r.out+=x.type==='issue'?n0(x.qty):-n0(x.qty)-n0(x.rej);});
+  const A=Object.values(m),t=k=>A.reduce((a,r)=>a+r[k],0),wait=r=>Math.max(0,r.todo-r.out);
+  return `<div class="card"><div class="grid">${[['Bags left to paste',t('todo')],['Out with workers',t('out')],['Still to give out',A.reduce((a,r)=>a+wait(r),0)]].map(([a,v])=>`<div class="stat"><span>${a}</span><b>${v}</b></div>`).join('')}</div></div>
+  <div class="card"><h2><span>By bag</span></h2>${pTable(['Bag','Left to paste','Out with workers','Still to give out'],A.map(r=>`<tr><td>${esc(r.bag)}</td><td>${r.todo}</td><td>${r.out}</td><td>${wait(r)}</td></tr>`).join(''))}</div>`;
+}
+const goPay=(wid)=>`<button class="sm" data-p="open" data-w="${wid}">Open payments</button>`;
+const owed=w=>paySum(unpaidOf(w)).total;
+wkOverview=function(){return `<div class="card"><h2><span>Unpaid pasting</span>${goPay('')}</h2><div class="between"><b>Total to pay</b><b>${rs(S.wrk.reduce((a,w)=>a+owed(w),0))}</b></div></div>`;};
+payCard=function(w){return `<div class="card"><h2><span>Pay</span>${goPay(w.id)}</h2><div class="between"><b>Unpaid</b><b>${rs(owed(w))}</b></div></div>`;};
+document.addEventListener('change',e=>{const d=e.target.dataset||{};
+  if(d.pid){S.poff[d.pid]=!e.target.checked;render();}else if(d.pf){S.pf[d.pf]=e.target.value;render();}});
+document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-p]');if(!b)return;
+  const {p,w:wid,k}=b.dataset,w=S.wrk.find(x=>x.id===wid),f=S.pf=S.pf||{from:'',to:'',wid:''};S.poff=S.poff||{};
+  if(p==='open'){f.wid=wid;S.view='pay';S.wid=null;render();window.scrollTo(0,0);return;}
+  if(!w)return;const list=w.wpaid||[],rec=list.find(x=>String(x.at)===k);
+  if(p==='rec'&&rec){S.wrec={wid,rec};render();window.scrollTo(0,0);}
+  else if(p==='undo'&&rec){if(await confirmDlg('Undo this payment of '+rs(rec.amount)+'?'))save(updateDoc(doc(db,'workers',wid),{wpaid:list.filter(x=>x!==rec)}));}
+  else if(p==='pay'){const recs=unpaidOf(w).filter(x=>(!f.from||x.date>=f.from)&&(!f.to||x.date<=f.to)&&!S.poff[x.id]),sm=paySum(recs);
+    if(!recs.length||sm.lines.some(l=>!l.rate))return;
+    if(await confirmDlg('Mark '+rs(sm.total)+' as paid to '+w.name+'?'))save(updateDoc(doc(db,'workers',wid),{wpaid:[...list,{from:recs[0].date,to:recs[recs.length-1].date,amount:sm.total,date:today(),at:Date.now(),rates:Object.fromEntries(recs.map(x=>[x.id,rateFor(x)]))}]}));}
+});
 function render(){
   const el=document.getElementById('app');
   if(!S.user){el.innerHTML='<div class="loginwrap">'+loginView()+'</div>';return;}
@@ -1646,7 +1690,7 @@ function render(){
   if(S.rprint){const h=repPrintView();if(h){el.innerHTML=h;return;}}
   const nav=NAV;
   const H={
-    home:['Inventory and pasting','Overview','Pasting jobs, overdue returns and weekly pay.'],
+    summ:['Pasting','Bag summary','All bags to paste and out with workers.',``],pay:['Pasting','Worker payments','Pick received work by date or tick it yourself.',``],home:['Inventory and pasting','Overview','Pasting jobs, overdue returns and weekly pay.'],
     emp:['People','Employees','Everyone who works in your shop.',`<button data-act="csv" data-id="emp">${ic('dl')} Export</button><button class="pri" data-act="newemp">${ic('plus')} Add employee</button>`],
     att:['People','Attendance','Mark the day, check anyone\'s month, and record leave, all in one place.'],
     wrk:['Production','Outside workers','Profiles, ID cards, and the materials each worker holds.',`<button data-act="csv" data-id="wrk">${ic('dl')} Export</button><button class="pri" data-act="newwrk">${ic('plus')} Add worker</button>`],
@@ -1662,7 +1706,7 @@ function render(){
     jobs:['Pasting','Pasting jobs','Add a job, issue materials, and see who has what.'],
     del:['Production','Deliveries','Track dispatches and tracking numbers.'],
     reports:['Insights','Reports','Stock reports. Preview them here, then download as CSV or print.']}[S.view];
-  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,po:poView,quo:poView,inv:poView,grn:grnView,partners:partnersView,orders:ordersView,reports:reportsView}[S.view]();
+  const body={home:homeView,emp:empView,att:attView,wrk:wrkView,jobs:jobsView,summ:summView,pay:payView,del:delView,prod:prodView,stock:stockView,ledger:ledgerView,po:poView,quo:poView,inv:poView,grn:grnView,partners:partnersView,orders:ordersView,reports:reportsView}[S.view]();
   const y0=window.scrollY||0,nv0=document.querySelector('.navs'),ns0=nv0?nv0.scrollTop:0;
   const em=S.user.email||'',ini=(em[0]||'M').toUpperCase(),grpName=(nav.find(([g,it])=>it.some(x=>x[0]===S.view))||['OVERVIEW'])[0];
   const hr=new Date().getHours(),greet=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening';
@@ -2190,9 +2234,9 @@ function jobPayCard(j){
 }
 function wrecView(){
   const r=S.wrec,w=S.wrk.find(x=>x.id===r.wid);if(!w){S.wrec=null;return '';}
-  const sm=weekSum(w,r.from),to=wkEnd(r.from);
+  const P=r.rec,sm=paySum(S.txn.filter(x=>x.id in P.rates).sort((a,b)=>(a.date||'').localeCompare(b.date||'')),P.rates),from=P.from,to=P.to;sm.paid=P;
   return `<div class="sheetwrap"><div class="noprint bar"><button data-act="closerec">Back</button><button class="pri" data-act="print">Print receipt</button></div>
-  <div class="sheet" style="max-width:794px;margin:0 auto;font-size:13px"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px"><div><div style="font-size:18px;font-weight:700">${esc(BIZ.name)}</div><div>${esc(BIZ.addr)} · ${BIZ.phones.map(esc).join(' / ')}</div></div><div style="text-align:right"><div style="font-size:16px;font-weight:700">PASTING RECEIPT</div><div>${fmtD(r.from)} to ${fmtD(to)} ${to.slice(0,4)}</div></div></div>
+  <div class="sheet" style="max-width:794px;margin:0 auto;font-size:13px"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px"><div><div style="font-size:18px;font-weight:700">${esc(BIZ.name)}</div><div>${esc(BIZ.addr)} · ${BIZ.phones.map(esc).join(' / ')}</div></div><div style="text-align:right"><div style="font-size:16px;font-weight:700">PASTING RECEIPT</div><div>${fmtD(from)} to ${fmtD(to)} ${to.slice(0,4)}</div></div></div>
   <div style="margin:10px 0"><b>${esc(w.name)}</b>${w.no?' · '+esc(w.no):''}${w.idno?' · ID '+esc(w.idno):''}</div>
   <table class="tbl"><thead><tr><th>Bag</th><th class="r">Pasted</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${sm.lines.map(l=>`<tr><td>${esc(l.item)}</td><td class="r">${l.qty}</td><td class="r">${rs2(l.rate)}</td><td class="r">${rs2(l.amt)}</td></tr>`).join('')}<tr><td colspan="3" class="r"><b>Total</b></td><td class="r"><b>${rs(sm.total)}</b></td></tr></tbody></table>
   <div style="margin:14px 0 4px"><b>Details by date</b> <span class="sub">(check against your own record)</span></div>
@@ -2509,7 +2553,7 @@ document.addEventListener('submit',async e=>{
     return;
   }
   if(kind==='pjob'){
-    const v=findCode(d.bag);const rec={name:d.name.trim(),customer:d.name.trim(),bag:v?v.code:d.bag.trim(),product:v?v.code:d.bag.trim(),qty:n0(d.qty),kind:'paste'};
+    const v=findCode(d.bag);const rec={name:d.name.trim(),customer:d.name.trim(),bag:v?v.code:d.bag.trim(),product:v?v.code:d.bag.trim(),qty:n0(d.qty),rate:n0(d.rate),kind:'paste'};
     try{if(f.dataset.id)save(setDoc(doc(db,'jobs',f.dataset.id),rec,{merge:true}));
       else{const n=await nextNo('job');save(addDoc(collection(db,'jobs'),{...rec,no:'JOB-'+String(n).padStart(4,'0'),status:'Pasting',created:Date.now()}));}
       S.jobForm=false;S.editJob=null;S.err='';render();}catch(x){S.err='Could not save the job. '+x.message;render();}
@@ -2656,7 +2700,7 @@ const box=document.createElement('div');let inp=null,hits=[],at=-1,picking=false
 box.setAttribute('role','listbox');
 box.style.cssText='position:fixed;z-index:9999;display:none;max-height:240px;overflow-y:auto;background:var(--card,#fff);color:var(--ink,#172033);border:1px solid var(--line,#dde1ea);border-radius:9px;padding:4px;box-shadow:0 10px 30px rgba(17,24,39,.12);font-size:13.5px';
 const hide=()=>{box.style.display='none';at=-1;};
-const adopt=()=>{document.querySelectorAll('input[list]').forEach(i=>{i.dataset.list=i.getAttribute('list');i.removeAttribute('list');i.autocomplete='off';});if(inp&&!inp.isConnected)hide();};
+const adopt=()=>{document.querySelectorAll('input,textarea').forEach(i=>{const fm=i.closest('form');if(!(fm&&fm.querySelector('[type=password]'))&&!/password|checkbox|radio|file|date/.test(i.type)&&i.getAttribute('autocomplete')!=='nope')i.setAttribute('autocomplete','nope');});document.querySelectorAll('input[list]').forEach(i=>{i.dataset.list=i.getAttribute('list');i.removeAttribute('list');});if(inp&&!inp.isConnected)hide();};
 const mark=()=>[...box.children].forEach((c,n)=>{c.style.background=n===at?'var(--bg,#f3f5fa)':'transparent';if(n===at)c.scrollIntoView({block:'nearest'});});
 function pick(v){const i=inp;hide();picking=true;i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}));picking=false;}
 function show(i){
