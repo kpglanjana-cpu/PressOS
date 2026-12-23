@@ -1035,6 +1035,11 @@ function wrkView(){
   ${list.length?`<table class="tbl"><colgroup><col><col class="hm" style="width:15%"><col class="hm" style="width:15%"><col class="hm" style="width:16%"><col style="width:120px"><col style="width:44px"></colgroup><thead><tr><th>Worker</th><th class="hm">Phone</th><th class="hm">ID number</th><th class="hm">Specialty</th><th>Materials</th><th></th></tr></thead><tbody>${list.map(row).join('')}</tbody></table>`:`<div class="empty">${S.wrk.length?'No workers match these filters.':'No workers yet. Click Add worker to create the first one.'}</div>`}</div>
   ${wkOverview()}`;
 }
+const wLabel=w=>w?[w.no,w.name].filter(Boolean).join(' '):'';
+function wFind(t){t=(t||'').trim().toLowerCase();if(!t)return null;
+  const exact=S.wrk.find(w=>wLabel(w).toLowerCase()===t||(w.no||'').toLowerCase()===t);if(exact)return exact;
+  const num=/^\d+$/.test(t)?S.wrk.filter(w=>w.no&&+w.no.replace(/\D/g,'')===+t):[];if(num.length===1)return num[0];
+  const hit=S.wrk.filter(w=>wLabel(w).toLowerCase().includes(t));return hit.length===1?hit[0]:null;}
 function ledgerView(){
   const E=(S.ledit&&S.txn.find(x=>x.id===S.ledit))||{};
   const type=E.type||S.ltype,iss=type==='issue',wsel=E.workerId||S.lw,q=S.q.toLowerCase();
@@ -1051,7 +1056,7 @@ function ledgerView(){
   };
   return `<div class="card"><h2><span>${S.ledit?'Edit entry':'New entry'}</span><span class="seg"><button class="${iss?'on':''}" data-act="ltype" data-id="issue">Issue materials</button><button class="${!iss?'on':''}" data-act="ltype" data-id="receive">Receive products</button></span></h2>
   <form data-form="ledger" ${S.ledit?`data-id="${S.ledit}"`:''}><div class="form">
-  <div><label>Worker</label><select name="workerId" required><option value="">Choose worker</option>${S.wrk.map(w=>`<option value="${w.id}" ${w.id===wsel?'selected':''}>${esc(w.no||'')} ${esc(w.name)}</option>`).join('')}</select></div>
+  <div><label>Worker</label><input name="wpick" required list="dl-wpick" autocomplete="off" placeholder="Type name or number" value="${esc(wsel?wLabel(S.wrk.find(w=>w.id===wsel)):'')}"><datalist id="dl-wpick">${S.wrk.map(w=>`<option value="${esc(wLabel(w))}">`).join('')}</datalist></div>
   <div><label>Item or code</label><input name="item" required list="dl-stock" value="${v('item')}"></div>
   <div><label>${iss?'Quantity':'Good quantity'}</label><input name="qty" type="number" min="0" step="any" required value="${v('qty')}"></div>
   ${iss?`<div><label>Unit</label><input name="unit" value="${v('unit')}" placeholder="sheets, rolls"></div>`:`<div><label>Rejected</label><input name="rej" type="number" min="0" step="any" value="${esc(E.rej||0)}"></div>`}
@@ -2590,6 +2595,7 @@ document.addEventListener('submit',async e=>{
     return;
   }
   if(kind==='ledger'){
+    {const w=wFind(d.wpick);if(!w){toast('Choose one worker from the list',1);return;}d.workerId=w.id;delete d.wpick;}
     const again=!!(e.submitter&&e.submitter.dataset&&e.submitter.dataset.again);
     const cv=findCode(d.item),item=cv?cv.code:(d.item||'').trim(),qty=+d.qty||0;
     if(f.dataset.id){
