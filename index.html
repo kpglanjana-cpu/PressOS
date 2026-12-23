@@ -1060,7 +1060,7 @@ function ledgerView(){
   <div><label>Item or code</label><input name="item" required list="dl-stock" value="${v('item')}"></div>
   <div><label>${iss?'Quantity':'Good quantity'}</label><input name="qty" type="number" min="0" step="any" required value="${v('qty')}"></div>
   ${iss?`<div><label>Unit</label><input name="unit" value="${v('unit')}" placeholder="sheets, rolls"></div>`:`<div><label>Rejected</label><input name="rej" type="number" min="0" step="any" value="${esc(E.rej||0)}"></div>`}
-  <div><label>Pasting job</label><select name="job"><option value="">No job</option>${E.job&&!pJobs().some(j=>j.no===E.job)?`<option selected>${esc(E.job)}</option>`:''}${pJobs().map(j=>`<option value="${esc(j.no)}" ${j.no===(E.job||S.ljob)?'selected':''}>${esc(j.no)} ${esc(j.name)}</option>`).join('')}</select></div>
+  <div><label>Pasting job</label><select name="job"><option value="">No job</option>${E.job&&!pJobs().some(j=>j.no===E.job)?`<option selected>${esc(E.job)}</option>`:''}${pJobs().map(j=>`<option value="${esc(j.no)}" ${j.no===(E.job||S.ljob)?'selected':''}>${esc(j.name)}</option>`).join('')}</select></div>
   <div><label>Date</label><input name="date" type="date" required value="${esc(E.date||today())}"></div>
   ${iss?`<div><label>Expected back</label><input name="due" type="date" value="${v('due')}"></div>`:''}
   ${S.ledit?'':`<div><label>${iss?'Take out of stage':'Add to stage'}</label><select name="stage"><option value="">Not tracked</option>${STAGES.map(x=>opt(x,'')).join('')}</select></div>`}
@@ -1608,6 +1608,7 @@ document.addEventListener('change',e=>{const n=e.target.dataset&&e.target.datase
 
 /* ===== Pasting and inventory only ===== */
 const pJobs=()=>S.jobs.filter(j=>j.kind==='paste');
+const jobName=(no,alt)=>{const j=pJobs().find(j=>j.no===no);return j?j.name:(alt||'');};
 const pKey=x=>{const v=findCode((x||'').trim());return ((v&&v.code)||x||'').trim().toLowerCase();};
 function pSum(j){const tx=S.txn.filter(x=>x.job===j.no),m={},other={};let iss=0,fin=0,rej=0;
   tx.forEach(x=>{const w=m[x.workerId]=m[x.workerId]||{g:0,f:0,r:0,o:[]},q=n0(x.qty),bag=pKey(x.item)===pKey(j.bag);
@@ -1618,29 +1619,29 @@ const pTable=(h,rows)=>`<div style="overflow-x:auto"><table class="tbl" style="t
 const pPill=m=>m.done?'<span class="pill ok">Done</span>':m.iss?'<span class="pill warn">In progress</span>':'<span class="pill info">Not issued</span>';
 function pForm(j){return `<div class="card"><h2><span>${j.id?'Edit '+esc(j.no):'New pasting job'}</span></h2><form class="form" data-form="pjob" ${j.id?`data-id="${j.id}"`:''}>
   <div><label>Job name</label><input name="name" required value="${esc(j.name||'')}"></div>
-  <div><label>Bag or code</label><input name="bag" required list="dl-pbag" value="${esc(j.bag||'')}"><datalist id="dl-pbag">${allItems().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+  <div><label>Stock code (optional)</label><input name="bag" list="dl-pbag" value="${esc(j.bag||'')}"><datalist id="dl-pbag">${allItems().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
   <div><label>Quantity</label><input name="qty" type="number" min="1" required value="${esc(j.qty||'')}"></div>
-  <div><label>Pay per bag (Rs)</label><input name="rate" type="number" min="0" step="any" value="${esc(j.rate||'')}" placeholder="Uses the bag rate if empty"></div>
+  <div><label>Pay per bag (Rs)</label><input name="rate" type="number" min="0" step="any" value="${esc(j.rate||'')}" placeholder="Needed to pay workers"></div>
   <div class="full"><button class="pri">${j.id?'Save job':'Add job'}</button> <button type="button" data-act="cancel">Cancel</button></div></form></div>`;}
 jobsView=function(){
   const one=S.jobView&&pJobs().find(j=>j.id===S.jobView);
   const ed=S.editJob&&pJobs().find(j=>j.id===S.editJob);
   if(ed)return pForm(ed);
   if(one){const m=pSum(one);return `<div class="dtop"><button class="linkb" data-act="closejobview">${ic('left')} All pasting jobs</button><span class="acts"><button class="pri" data-act="pissue" data-id="${one.id}">Issue materials</button><button data-act="editjob" data-id="${one.id}">Edit</button><button class="del" data-act="deljob" data-id="${one.id}">Delete</button></span></div>
-    <div class="card"><h2><span>${esc(one.name)} <span class="sub">${esc(one.no)}, ${esc(one.bag)}</span></span>${pPill(m)}</h2><div class="grid">${[['Job quantity',n0(one.qty)],['Issued',m.iss],['Finished',m.fin],['With workers',m.out],['Not yet issued',m.left]].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('')}</div></div>
+    <div class="card"><h2><span>${esc(one.name)} </span>${pPill(m)}</h2><div class="grid">${[['Job quantity',n0(one.qty)],['Issued',m.iss],['Finished',m.fin],['With workers',m.out],['Not yet issued',m.left]].map(([a,b])=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`).join('')}</div></div>
     <div class="card"><h2><span>Who has what</span></h2>${m.tx.length?pTable(['Worker','Given','Finished','Rejected','Still has','Other materials'],Object.entries(m.m).map(([id,w])=>`<tr><td>${esc(wname(id))}</td><td>${w.g}</td><td>${w.f}</td><td>${w.r}</td><td><b>${w.g-w.f-w.r}</b></td><td>${esc(w.o.join(', '))}</td></tr>`).join('')):'<div class="empty">Nothing issued yet. Use Issue materials to start.</div>'}</div>
-    <div class="card"><h2><span>History</span></h2>${pTable(['Date','Worker','Entry','Item','Quantity'],[...m.tx].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>`<tr><td>${esc(x.date||'')}</td><td>${esc(wname(x.workerId))}</td><td>${x.type==='issue'?'Issued':'Finished'+(n0(x.rej)?' ('+n0(x.rej)+' rejected)':'')}</td><td>${esc(x.item)}</td><td>${esc(x.qty)}</td></tr>`).join(''))}</div>`;}
-  return (S.jobForm?pForm({}):'')+`<div class="card"><h2><span>Pasting jobs</span><button class="sm pri" data-act="newjob">New pasting job</button></h2>${pJobs().length?pTable(['Job','Bag','Quantity','Finished','With workers','Status'],pJobs().map(j=>{const m=pSum(j);return `<tr data-act="jobview" data-id="${j.id}" style="cursor:pointer"><td><button class="linkb" data-act="jobview" data-id="${j.id}">${esc(j.name)}</button> <span class="sub">${esc(j.no)}</span></td><td>${esc(j.bag)}</td><td>${n0(j.qty)}</td><td>${m.fin}</td><td>${m.out}</td><td>${pPill(m)}</td></tr>`;}).join('')):'<div class="empty">No pasting jobs yet. Add your first one.</div>'}</div>`;
+    <div class="card"><h2><span>History</span></h2>${pTable(['Date','Worker','Entry','Item','Quantity'],[...m.tx].sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(x=>`<tr><td>${esc(x.date||'')}</td><td>${esc(wname(x.workerId))}</td><td>${x.type==='issue'?'Issued':'Finished'+(n0(x.rej)?' ('+n0(x.rej)+' rejected)':'')}</td><td>${esc(pKey(x.item)===pKey(one.bag)?one.name:x.item)}</td><td>${esc(x.qty)}</td></tr>`).join(''))}</div>`;}
+  return (S.jobForm?pForm({}):'')+`<div class="card"><h2><span>Pasting jobs</span><button class="sm pri" data-act="newjob">New pasting job</button></h2>${pJobs().length?pTable(['Job','Quantity','Finished','With workers','Status'],pJobs().map(j=>{const m=pSum(j);return `<tr data-act="jobview" data-id="${j.id}" style="cursor:pointer"><td><button class="linkb" data-act="jobview" data-id="${j.id}">${esc(j.name)}</button></td><td>${n0(j.qty)}</td><td>${m.fin}</td><td>${m.out}</td><td>${pPill(m)}</td></tr>`;}).join('')):'<div class="empty">No pasting jobs yet. Add your first one.</div>'}</div>`;
 };
 homeView=function(){
   const late=S.txn.filter(x=>x.type==='issue'&&!x.done&&isOverdue(x)),active=pJobs().filter(j=>!pSum(j).done);
-  return `<div class="card"><h2><span>Open pasting jobs</span><button class="sm" data-act="nav" data-v="jobs">All jobs</button></h2>${active.length?active.map(j=>{const m=pSum(j);return `<div class="row" data-act="pjob" data-id="${j.id}" style="cursor:pointer"><div><b>${esc(j.name)}</b><div class="sub">${esc(j.bag)}: ${m.fin} of ${n0(j.qty)} finished, ${m.out} with workers</div></div>${pPill(m)}</div>`;}).join(''):'<div class="empty">No open pasting jobs.</div>'}</div>
+  return `<div class="card"><h2><span>Open pasting jobs</span><button class="sm" data-act="nav" data-v="jobs">All jobs</button></h2>${active.length?active.map(j=>{const m=pSum(j);return `<div class="row" data-act="pjob" data-id="${j.id}" style="cursor:pointer"><div><b>${esc(j.name)}</b><div class="sub">${m.fin} of ${n0(j.qty)} finished, ${m.out} with workers</div></div>${pPill(m)}</div>`;}).join(''):'<div class="empty">No open pasting jobs.</div>'}</div>
   <div class="card"><h2><span>Overdue returns</span></h2>${late.length?late.map(x=>`<div class="row"><div><b>${esc(wname(x.workerId))}</b><div class="sub">${esc(x.qty)} ${esc(x.item)}, due ${esc(x.due)}</div></div></div>`).join(''):'<div class="empty">Nothing overdue.</div>'}</div>${wkOverview()}`;
 };
 /* ===== Bag summary and worker payments ===== */
 const paidRec=(w,x)=>(w.wpaid||[]).find(p=>p.rates?x.id in p.rates:(x.date>=p.from&&x.date<=p.to&&(x.created||0)<=(p.at||0)));
 const rateFor=x=>{const j=pJobs().find(j=>j.no===x.job);return n0(j&&j.rate)||rateOf(x.item);};
-function paySum(recs,rates){const m={};recs.forEach(x=>{const rate=rates?n0(rates[x.id]):rateFor(x),k=x.item+'|'+rate;m[k]=m[k]||{item:x.item,rate,qty:0,amt:0};m[k].qty+=n0(x.qty);m[k].amt+=n0(x.qty)*rate;});
+function paySum(recs,rates){const m={};recs.forEach(x=>{const rate=rates?n0(rates[x.id]):rateFor(x),name=jobName(x.job,x.item),k=name+'|'+rate;m[k]=m[k]||{item:name,rate,qty:0,amt:0};m[k].qty+=n0(x.qty);m[k].amt+=n0(x.qty)*rate;});
   const lines=Object.values(m);return {recs,lines,total:lines.reduce((a,l)=>a+l.amt,0)};}
 const unpaidOf=w=>S.txn.filter(x=>x.workerId===w.id&&x.type==='receive'&&n0(x.qty)>0&&!paidRec(w,x)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
 function payView(){
@@ -1649,26 +1650,24 @@ function payView(){
     const recs=unpaidOf(w).filter(x=>(!f.from||x.date>=f.from)&&(!f.to||x.date<=f.to)),sm=paySum(recs.filter(x=>!off[x.id])),norate=sm.lines.some(l=>!l.rate),past=(w.wpaid||[]).slice(-3).reverse();
     if(!recs.length&&!(f.wid&&past.length))return '';
     return `<div class="card"><h2><span>${esc(w.name)} <span class="sub">${esc(w.no||'')}</span></span><b>${rs(sm.total)}</b></h2>
-    ${recs.length?pTable(['Pay','Received','Job','Bag','Qty','Rate','Amount'],recs.map(x=>`<tr><td><input type="checkbox" data-pid="${x.id}" ${off[x.id]?'':'checked'} style="width:18px;height:18px"></td><td>${esc(x.date)}</td><td>${esc(x.job||'')}</td><td>${esc(x.item)}</td><td>${n0(x.qty)}</td><td>${rateFor(x)||'<span class="pill bad">No rate</span>'}</td><td>${rs(n0(x.qty)*rateFor(x))}</td></tr>`).join(''))+(norate?'<div class="note"><span>Set the missing rate below before paying.</span></div>':`<div class="opts"><button class="pri" data-p="pay" data-w="${w.id}">Mark selected paid</button></div>`):'<div class="empty">Nothing unpaid in these dates.</div>'}
+    ${recs.length?pTable(['Pay','Received','Job','Qty','Rate','Amount'],recs.map(x=>`<tr><td><input type="checkbox" data-pid="${x.id}" ${off[x.id]?'':'checked'} style="width:18px;height:18px"></td><td>${esc(x.date)}</td><td>${esc(jobName(x.job,x.item))}</td><td>${n0(x.qty)}</td><td>${rateFor(x)||'<span class="pill bad">No rate</span>'}</td><td>${rs(n0(x.qty)*rateFor(x))}</td></tr>`).join(''))+(norate?'<div class="note"><span>Set the missing rate below before paying.</span></div>':`<div class="opts"><button class="pri" data-p="pay" data-w="${w.id}">Mark selected paid</button></div>`):'<div class="empty">Nothing unpaid in these dates.</div>'}
     ${past.map(p=>`<div class="row"><div>Paid ${rs(p.amount)} on ${esc(p.date)}<div class="sub">Received ${esc(p.from)} to ${esc(p.to)}</div></div>${p.rates?`<div class="opts"><button class="sm" data-p="rec" data-w="${w.id}" data-k="${p.at}">Receipt</button><button class="sm" data-p="undo" data-w="${w.id}" data-k="${p.at}">Undo</button></div>`:''}</div>`).join('')}</div>`;}).join('');
-  const bags=[...new Set([...pJobs().map(j=>j.bag),...S.txn.filter(x=>x.type==='receive').map(x=>x.item)])].filter(Boolean);
+  const bags=[...new Set(S.txn.filter(x=>x.type==='receive'&&!jobName(x.job)).map(x=>x.item))].filter(Boolean);
   return `<div class="card"><form class="form" onsubmit="return false"><div><label>Received from</label><input type="date" data-pf="from" value="${f.from}"></div><div><label>Received to</label><input type="date" data-pf="to" value="${f.to}"></div><div><label>Worker</label><select data-pf="wid"><option value="">All workers</option>${S.wrk.map(w=>`<option value="${w.id}" ${f.wid===w.id?'selected':''}>${esc(wLabel(w))}</option>`).join('')}</select></div></form></div>
   ${cards||'<div class="card"><div class="empty">Nothing unpaid in these dates.</div></div>'}
-  <div class="card"><h2><span>Pay per bag (Rs)</span></h2>${bags.map(b=>`<div class="row"><b>${esc(b)}</b><input class="rate" data-item="${esc(b)}" type="number" min="0" step="any" value="${rateOf(b)||''}" style="width:110px"></div>`).join('')||'<div class="empty">Add a pasting job first.</div>'}<div class="sub">A rate set on a pasting job is used instead of this one.</div></div>`;
+  ${bags.length?`<div class="card"><h2><span>Rates for work without a job (Rs)</span></h2>${bags.map(b=>`<div class="row"><b>${esc(b)}</b><input class="rate" data-item="${esc(b)}" type="number" min="0" step="any" value="${rateOf(b)||''}" style="width:110px"></div>`).join('')}</div>`:''}`;
 }
 function summView(){
-  const m={},row=b=>{const k=pKey(b);return m[k]=m[k]||{bag:b,todo:0,out:0};};
-  pJobs().forEach(j=>{row(j.bag).todo+=Math.max(0,n0(j.qty)-pSum(j).fin);});
-  S.txn.forEach(x=>{const r=m[pKey(x.item)];if(r)r.out+=x.type==='issue'?n0(x.qty):-n0(x.qty)-n0(x.rej);});
-  const A=Object.values(m),t=k=>A.reduce((a,r)=>a+r[k],0),wait=r=>Math.max(0,r.todo-r.out);
-  return `<div class="card"><div class="grid">${[['Bags left to paste',t('todo')],['Out with workers',t('out')],['Still to give out',A.reduce((a,r)=>a+wait(r),0)]].map(([a,v])=>`<div class="stat"><span>${a}</span><b>${v}</b></div>`).join('')}</div></div>
-  <div class="card"><h2><span>By bag</span></h2>${pTable(['Bag','Left to paste','Out with workers','Still to give out'],A.map(r=>`<tr><td>${esc(r.bag)}</td><td>${r.todo}</td><td>${r.out}</td><td>${wait(r)}</td></tr>`).join(''))}</div>`;
+  const A=pJobs().map(j=>{const m=pSum(j),todo=Math.max(0,n0(j.qty)-m.fin),out=Math.max(0,m.out);return {name:j.name,todo,out,wait:Math.max(0,todo-out)};}).filter(r=>r.todo||r.out),t=k=>A.reduce((a,r)=>a+r[k],0);
+  return `<div class="card"><div class="grid">${[['Bags left to paste',t('todo')],['Out with workers',t('out')],['Still to give out',t('wait')]].map(([a,v])=>`<div class="stat"><span>${a}</span><b>${v}</b></div>`).join('')}</div></div>
+  <div class="card"><h2><span>By job</span></h2>${pTable(['Job','Left to paste','Out with workers','Still to give out'],A.map(r=>`<tr><td>${esc(r.name)}</td><td>${r.todo}</td><td>${r.out}</td><td>${r.wait}</td></tr>`).join(''))}</div>`;
 }
 const goPay=(wid)=>`<button class="sm" data-p="open" data-w="${wid}">Open payments</button>`;
 const owed=w=>paySum(unpaidOf(w)).total;
 wkOverview=function(){return `<div class="card"><h2><span>Unpaid pasting</span>${goPay('')}</h2><div class="between"><b>Total to pay</b><b>${rs(S.wrk.reduce((a,w)=>a+owed(w),0))}</b></div></div>`;};
 payCard=function(w){return `<div class="card"><h2><span>Pay</span>${goPay(w.id)}</h2><div class="between"><b>Unpaid</b><b>${rs(owed(w))}</b></div></div>`;};
 document.addEventListener('change',e=>{const d=e.target.dataset||{};
+  if(e.target.name==='job'&&e.target.form&&e.target.form.dataset.form==='ledger'){const j=pJobs().find(j=>j.no===e.target.value),i=e.target.form.querySelector('[name=item]');if(j&&i){i.value=j.bag;i.dispatchEvent(new Event('change',{bubbles:true}));}return;}
   if(d.pid){S.poff[d.pid]=!e.target.checked;render();}else if(d.pf){S.pf[d.pf]=e.target.value;render();}});
 document.addEventListener('click',async e=>{const b=e.target.closest&&e.target.closest('[data-p]');if(!b)return;
   const {p,w:wid,k}=b.dataset,w=S.wrk.find(x=>x.id===wid),f=S.pf=S.pf||{from:'',to:'',wid:''};S.poff=S.poff||{};
@@ -2238,9 +2237,9 @@ function wrecView(){
   return `<div class="sheetwrap"><div class="noprint bar"><button data-act="closerec">Back</button><button class="pri" data-act="print">Print receipt</button></div>
   <div class="sheet" style="max-width:794px;margin:0 auto;font-size:13px"><div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:8px"><div><div style="font-size:18px;font-weight:700">${esc(BIZ.name)}</div><div>${esc(BIZ.addr)} · ${BIZ.phones.map(esc).join(' / ')}</div></div><div style="text-align:right"><div style="font-size:16px;font-weight:700">PASTING RECEIPT</div><div>${fmtD(from)} to ${fmtD(to)} ${to.slice(0,4)}</div></div></div>
   <div style="margin:10px 0"><b>${esc(w.name)}</b>${w.no?' · '+esc(w.no):''}${w.idno?' · ID '+esc(w.idno):''}</div>
-  <table class="tbl"><thead><tr><th>Bag</th><th class="r">Pasted</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${sm.lines.map(l=>`<tr><td>${esc(l.item)}</td><td class="r">${l.qty}</td><td class="r">${rs2(l.rate)}</td><td class="r">${rs2(l.amt)}</td></tr>`).join('')}<tr><td colspan="3" class="r"><b>Total</b></td><td class="r"><b>${rs(sm.total)}</b></td></tr></tbody></table>
+  <table class="tbl"><thead><tr><th>Job</th><th class="r">Pasted</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${sm.lines.map(l=>`<tr><td>${esc(l.item)}</td><td class="r">${l.qty}</td><td class="r">${rs2(l.rate)}</td><td class="r">${rs2(l.amt)}</td></tr>`).join('')}<tr><td colspan="3" class="r"><b>Total</b></td><td class="r"><b>${rs(sm.total)}</b></td></tr></tbody></table>
   <div style="margin:14px 0 4px"><b>Details by date</b> <span class="sub">(check against your own record)</span></div>
-  <table class="tbl"><thead><tr><th>Date</th><th>Job</th><th>Bag</th><th class="r">Pasted</th><th class="r">Rejected</th></tr></thead><tbody>${sm.recs.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.job||'')}</td><td>${esc(x.item)}</td><td class="r">${esc(x.qty)}</td><td class="r">${+x.rej?esc(x.rej):''}</td></tr>`).join('')}</tbody></table>
+  <table class="tbl"><thead><tr><th>Date</th><th>Job</th><th class="r">Pasted</th><th class="r">Rejected</th></tr></thead><tbody>${sm.recs.map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(jobName(x.job,x.item))}</td><td class="r">${esc(x.qty)}</td><td class="r">${+x.rej?esc(x.rej):''}</td></tr>`).join('')}</tbody></table>
   <div class="sub" style="margin-top:8px">Rejected pieces are not paid. ${sm.paid?'Paid on '+esc(sm.paid.date)+'.':'Not yet paid.'}</div>
   <div style="display:flex;justify-content:space-between;margin-top:40px;line-height:2"><div>Paid by: ____________________</div><div>Received by: ____________________ Date: ________</div></div></div></div>`;
 }
@@ -2553,7 +2552,7 @@ document.addEventListener('submit',async e=>{
     return;
   }
   if(kind==='pjob'){
-    const v=findCode(d.bag);const rec={name:d.name.trim(),customer:d.name.trim(),bag:v?v.code:d.bag.trim(),product:v?v.code:d.bag.trim(),qty:n0(d.qty),rate:n0(d.rate),kind:'paste'};
+    const v=findCode(d.bag);const rec={name:d.name.trim(),customer:d.name.trim(),bag:v?v.code:(d.bag.trim()||d.name.trim()),product:v?v.code:(d.bag.trim()||d.name.trim()),qty:n0(d.qty),rate:n0(d.rate),kind:'paste'};
     try{if(f.dataset.id)save(setDoc(doc(db,'jobs',f.dataset.id),rec,{merge:true}));
       else{const n=await nextNo('job');save(addDoc(collection(db,'jobs'),{...rec,no:'JOB-'+String(n).padStart(4,'0'),status:'Pasting',created:Date.now()}));}
       S.jobForm=false;S.editJob=null;S.err='';render();}catch(x){S.err='Could not save the job. '+x.message;render();}
